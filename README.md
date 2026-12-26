@@ -4,7 +4,15 @@ A local-first remote job search assistant written in Go and powered by Claude Co
 It finds jobs, scores them against your resume, drafts tailored applications and
 tracks your progress. **You review and submit every application.**
 
-> **Status: planning.** Nothing is ready to run yet. See [PLAN.md](PLAN.md).
+> **Status: early development.** Only the settings commands work so far.
+> See [PLAN.md](PLAN.md).
+
+## Try it
+
+```bash
+go run ./cmd/hiregopher init    # create private folders and settings
+go run ./cmd/hiregopher check   # check the settings after editing them
+```
 
 ## Planned features
 
@@ -23,7 +31,7 @@ tracks your progress. **You review and submit every application.**
 
 ## Requirements
 
-- Go
+- Go 1.27.5 or newer (recent Go versions download it automatically)
 - [Claude Code](https://claude.com/claude-code), installed and logged in
 - Linux first; other systems may work but are not a goal yet
 
