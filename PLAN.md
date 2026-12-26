@@ -56,11 +56,10 @@ milestone 4. Record each result in [docs/decisions](docs/decisions/README.md).
 - [x] Evaluation set of 30 sample jobs with expected results
 - [x] Job scoring with reasons, matching evidence and gaps
 - [x] Prompt version and model saved with every result
-- [ ] Tailored resume, cover letter and application answers
-- [ ] Checks for changed employers, titles, dates and degrees, and for new numbers or skills
-- [ ] PDF export with selectable, ATS-friendly text
+- [x] Tailored resume, cover letter and application answers
+- [x] Checks for changed employers, titles, dates and degrees, and for new numbers or skills
 - [x] `resume` and `score` commands
-- [ ] `draft` command
+- [x] `draft` command
 
 **Done when:** a real job can be scored and drafted, and tests prove that an invented
 employer or number is flagged.
@@ -69,6 +68,7 @@ employer or number is flagged.
 
 - [ ] Local web server with ranked jobs, search and filters
 - [ ] Job page with score, evidence, gaps and source link
+- [ ] Printable resume and cover letter, saved as PDF with selectable text
 - [ ] Side-by-side draft review and editing
 - [ ] Approve, skip with a reason, mark applied, and later statuses
 - [ ] Add a job manually from any site

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/job"
+	"github.com/SyedAli9135/hiregopher/internal/resume"
 )
 
 func openTest(t *testing.T, path string) *Store {
@@ -79,7 +81,7 @@ func TestJobsAreSavedOnceAndSurviveReopening(t *testing.T) {
 	if saved.ID == 0 || saved.FirstSeenAt.IsZero() || saved.Status != job.StatusNew {
 		t.Errorf("database fields are not set: %+v", saved)
 	}
-	if saved.Description, err = s.Description(t.Context(), saved.ID); err != nil {
+	if saved, err = s.Job(t.Context(), saved.ID); err != nil {
 		t.Fatal(err)
 	}
 	saved.ID, saved.FirstSeenAt, saved.Status = 0, time.Time{}, ""
@@ -161,6 +163,35 @@ func TestFailedMigrationChangesNothing(t *testing.T) {
 	}
 	if version != 1 || tables != 0 {
 		t.Errorf("version = %d, extra tables = %d; want 1 and 0", version, tables)
+	}
+}
+
+func TestDrafts(t *testing.T) {
+	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
+	if _, err := s.AddJobs(t.Context(), []job.Job{testJob("1")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LatestDraft(t.Context(), 1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+	for _, text := range []string{"old", "new"} {
+		if _, err := s.AddDraft(t.Context(), SavedDraft{JobID: 1, Draft: resume.Draft{Summary: text}, Model: "m", PromptVersion: "v"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d, err := s.LatestDraft(t.Context(), 1)
+	if err != nil || d.Draft.Summary != "new" || d.JobID != 1 || d.Model != "m" {
+		t.Fatalf("LatestDraft() = %+v, %v", d, err)
+	}
+	d.Draft.Summary = "edited"
+	if err := s.UpdateDraft(t.Context(), d.ID, d.Draft); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := s.LatestDraft(t.Context(), 1); err != nil || d.Draft.Summary != "edited" {
+		t.Errorf("after editing: %+v, %v", d, err)
+	}
+	if err := s.UpdateDraft(t.Context(), 99, resume.Draft{}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
 	}
 }
 

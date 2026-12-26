@@ -126,3 +126,21 @@ echo '{"is_error":false,"structured_output":{"answer":"yes"},"modelUsage":{"mode
 		t.Errorf("missing program: error = %v", err)
 	}
 }
+
+func TestWriteDraft(t *testing.T) {
+	f := &fakeAsker{answer: `{"summary":"Developer","cover_letter":"Dear hiring team,","skills":["Rust"],
+		"experience":[{"ref":"E1","bullets":[{"source":"E1.1","text":"Wrote Go"},{"source":"E1.5","text":"Invented"}]}]}`}
+	d, notes, model, err := WriteDraft(t.Context(), f, testResume, job.Job{Title: "Go Developer"})
+	if err != nil || model != "fake-model" {
+		t.Fatalf("model %q, error %v", model, err)
+	}
+	if len(d.Experience[0].Bullets) != 1 || len(d.Skills) != 0 || len(notes) != 2 {
+		t.Errorf("draft was not repaired: %+v, notes %q", d, notes)
+	}
+	if strings.Contains(f.request.Prompt, testResume.Email) {
+		t.Error("the prompt contains contact details")
+	}
+	if _, _, _, err := WriteDraft(t.Context(), &fakeAsker{answer: `{}`}, testResume, job.Job{}); err == nil {
+		t.Error("an empty draft was accepted")
+	}
+}
