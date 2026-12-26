@@ -29,6 +29,8 @@ Commands:
   resume <file>
           Create your master resume from a PDF, Markdown or text file
   score   Ask Claude how well the best jobs match your resume
+  draft <ID>
+          Prepare a tailored resume and cover letter for one job
   help    Show this help
 `
 
@@ -50,11 +52,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		fmt.Fprint(stdout, usage)
 		return nil
 	}
-	if args[0] == "resume" {
-		if len(args) != 2 {
-			return errors.New("usage: hiregopher resume <file>")
-		}
+	switch {
+	case args[0] == "resume" && len(args) == 2:
 		return runResume(ctx, stdout, args[1])
+	case args[0] == "draft" && len(args) == 2:
+		return runDraft(ctx, stdout, args[1])
+	case args[0] == "resume" || args[0] == "draft":
+		return fmt.Errorf("%s needs one value; run \"hiregopher help\"", args[0])
 	}
 	if len(args) > 1 {
 		return fmt.Errorf("%q does not take extra arguments", args[0])

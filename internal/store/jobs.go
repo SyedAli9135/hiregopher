@@ -3,11 +3,15 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/job"
 )
+
+// ErrNotFound means that the requested item is not in the database.
+var ErrNotFound = errors.New("not found")
 
 // AddJobs saves the jobs that are not stored yet and returns how many were
 // added. Known jobs are left unchanged, so the user's progress is safe. Either
@@ -89,11 +93,25 @@ func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 	return jobs, nil
 }
 
-// Description returns the full text of one job.
-func (s *Store) Description(ctx context.Context, id int64) (string, error) {
-	var text string
-	if err := s.db.QueryRowContext(ctx, "SELECT description FROM jobs WHERE id = ?", id).Scan(&text); err != nil {
-		return "", fmt.Errorf("read description of job %d: %w", id, err)
+// Job returns one job with its full description.
+func (s *Store) Job(ctx context.Context, id int64) (job.Job, error) {
+	var j job.Job
+	var posted sql.NullInt64
+	var firstSeen int64
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, source, external_id, url, title, company, location,
+			salary, description, posted_at, status, first_seen_at
+		FROM jobs WHERE id = ?`, id).Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
+		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen)
+	if errors.Is(err, sql.ErrNoRows) {
+		return job.Job{}, ErrNotFound
 	}
-	return text, nil
+	if err != nil {
+		return job.Job{}, fmt.Errorf("read job %d: %w", id, err)
+	}
+	if posted.Valid {
+		j.PostedAt = time.Unix(posted.Int64, 0).UTC()
+	}
+	j.FirstSeenAt = time.Unix(firstSeen, 0).UTC()
+	return j, nil
 }

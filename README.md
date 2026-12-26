@@ -4,8 +4,8 @@ A local-first remote job search assistant written in Go and powered by Claude Co
 It finds jobs, scores them against your resume, drafts tailored applications and
 tracks your progress. **You review and submit every application.**
 
-> **Status: early development.** It can collect jobs and score them against your resume. Tailored
-> applications are next.
+> **Status: early development.** It can collect jobs, score them against your resume and draft
+> tailored applications. The dashboard is next.
 > See [PLAN.md](PLAN.md).
 
 ## Try it
@@ -17,6 +17,7 @@ go run ./cmd/hiregopher fetch   # get new jobs
 go run ./cmd/hiregopher resume my-resume.pdf   # create your master resume
 go run ./cmd/hiregopher score   # ask Claude how well the best jobs match
 go run ./cmd/hiregopher list    # show the best jobs first
+go run ./cmd/hiregopher draft 12   # prepare an application for job 12
 ```
 
 ## Planned features
