@@ -21,9 +21,9 @@ and explain why in the commit.
 
 | Type | Covers | Runs |
 |---|---|---|
-| Unit | Filters, status rules, fact checks and parsing | Every push |
-| Integration | Database, migrations and sources using saved samples | Every push |
-| Web | Main pages, plus host, origin and escaping protections | Every push |
+| Unit | Filters, status rules, fact checks and parsing | Every pull request |
+| Integration | Database, migrations and sources using saved samples | Every pull request |
+| Web | Main pages, plus host, origin and escaping protections | Every pull request |
 | AI evaluation | Scoring and drafting with the real Claude | By hand, before prompt or model changes |
 | Live source check | Whether real feeds still match the saved samples | By hand, within source limits |
 

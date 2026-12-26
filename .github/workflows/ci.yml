@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Format and vet
+            run: test -z "$(gofmt -l . | tee /dev/stderr)" && go vet ./...
+          - name: Lint
+            run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+          - name: Test
+            run: go test -race ./...
+          - name: Vulnerabilities
+            run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: ${{ matrix.run }}

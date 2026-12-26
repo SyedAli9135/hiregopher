@@ -6,7 +6,7 @@ The project follows [PLAN.md](PLAN.md). Open an issue before starting a large ch
 
 1. Create a short-lived branch such as `feat/remotive-source` or `fix/duplicate-jobs`.
 2. Make one focused change with tests.
-3. Run the checks below, once the Go module exists.
+3. Run the checks below. GitHub also runs lint and vulnerability checks.
 4. Update the docs and tick finished tasks in `PLAN.md`.
 5. Open a pull request explaining what changed and why.
 
