@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"sync"
 
 	"github.com/SyedAli9135/hiregopher/internal/ai"
@@ -156,7 +157,7 @@ send:
 
 func scoreOne(ctx context.Context, db *store.Store, asker ai.Asker, cfg config.Config, r resume.Resume, j job.Job) (job.Score, error) {
 	var err error
-	if j.Description, err = db.Description(ctx, j.ID); err != nil {
+	if j, err = db.Job(ctx, j.ID); err != nil {
 		return job.Score{}, err
 	}
 	score, err := ai.Score(ctx, asker, r, cfg.Search, j)
@@ -165,4 +166,78 @@ func scoreOne(ctx context.Context, db *store.Store, asker ai.Asker, cfg config.C
 	}
 	// Save a finished answer even if the user has just pressed Ctrl+C.
 	return score, db.SaveScore(context.WithoutCancel(ctx), j.ID, score)
+}
+
+func runDraft(ctx context.Context, stdout io.Writer, idText string) error {
+	id, err := strconv.ParseInt(idText, 10, 64)
+	if err != nil {
+		return errors.New("the job ID must be a number from \"hiregopher list\"")
+	}
+	cfg, db, err := openApp(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	paths, err := config.DefaultPaths()
+	if err != nil {
+		return err
+	}
+	r, err := resume.Load(paths.ResumeFile())
+	if err != nil {
+		return err
+	}
+	j, err := db.Job(ctx, id)
+	if err != nil {
+		return fmt.Errorf("job %d: %w", id, err)
+	}
+
+	fmt.Fprintf(stdout, "Claude is preparing your application for %s, %s. This can take a minute.\n\n", j.Title, j.Company)
+	draft, notes, model, err := ai.WriteDraft(ctx, newAsker(cfg), r, j)
+	if err != nil {
+		return err
+	}
+	if _, err := db.AddDraft(context.WithoutCancel(ctx), store.SavedDraft{
+		JobID: id, Draft: draft, Notes: notes, Model: model, PromptVersion: ai.DraftPromptVersion,
+	}); err != nil {
+		return err
+	}
+	printDraft(stdout, r, j, draft, notes)
+	return nil
+}
+
+func printDraft(stdout io.Writer, r resume.Resume, j job.Job, d resume.Draft, notes []string) {
+	fmt.Fprintf(stdout, "SUMMARY\n%s\n", d.Summary)
+	for _, s := range d.Experience {
+		e, _ := r.Job(s.Ref)
+		fmt.Fprintf(stdout, "\n%s, %s (%s to %s)\n", e.Title, e.Company, e.Start, e.End)
+		printBullets(stdout, s)
+	}
+	for _, s := range d.Projects {
+		p, _ := r.Project(s.Ref)
+		fmt.Fprintf(stdout, "\nProject: %s\n", p.Name)
+		printBullets(stdout, s)
+	}
+	fmt.Fprintf(stdout, "\nCOVER LETTER\n%s\n", d.CoverLetter)
+	for _, a := range d.Answers {
+		fmt.Fprintf(stdout, "\nQUESTION: %s\n%s\n", a.Question, a.Answer)
+	}
+	for _, gap := range d.Gaps {
+		fmt.Fprintf(stdout, "\nGap (not in your documents): %s", gap)
+	}
+	fmt.Fprintln(stdout)
+
+	warnings := d.Check(r, resume.Posting{Title: j.Title, Company: j.Company, Description: j.Description})
+	for _, w := range warnings {
+		fmt.Fprintf(stdout, "\nCHECK %q in %s: %s", w.Words, w.Where, w.Text)
+	}
+	for _, note := range notes {
+		fmt.Fprintf(stdout, "\nNOTE %s", note)
+	}
+	fmt.Fprintln(stdout, "\nSaved. Read everything before you use it.")
+}
+
+func printBullets(stdout io.Writer, s resume.Section) {
+	for _, b := range s.Bullets {
+		fmt.Fprintf(stdout, "  - %s\n", b.Text)
+	}
 }
