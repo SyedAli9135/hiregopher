@@ -9,5 +9,6 @@ that replaces it.
 | [0002](0002-sqlite.md) | SQLite for storage | Accepted |
 | [0003](0003-claude-code.md) | Claude Code for AI work | Accepted |
 | [0004](0004-no-linkedin-automation.md) | No LinkedIn bot | Accepted |
+| [0005](0005-sqlite-driver.md) | Pure Go SQLite driver | Accepted |
 
 Each record covers the context, decision, rejected options and consequences.
