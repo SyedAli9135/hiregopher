@@ -1,0 +1,166 @@
+package store
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/SyedAli9135/hiregopher/internal/job"
+)
+
+func openTest(t *testing.T, path string) *Store {
+	t.Helper()
+	s, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
+}
+
+func testJob(id string) job.Job {
+	return job.Job{
+		Source: "example", ExternalID: id, URL: "https://example.com/jobs/" + id,
+		Title: "Go Developer", Company: "Example Ltd", Location: "Worldwide",
+		Salary: "$1", Description: "Build things.",
+		PostedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+	}
+}
+
+func checkCount(t *testing.T, s *Store, want int) {
+	t.Helper()
+	got, err := s.CountJobs(t.Context())
+	if err != nil || got != want {
+		t.Fatalf("CountJobs() = %d, %v; want %d", got, err, want)
+	}
+}
+
+func TestJobsAreSavedOnceAndSurviveReopening(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a folder?with#odd%20characters.db")
+	s := openTest(t, path)
+	first := testJob("1")
+	undated := testJob("2")
+	undated.PostedAt = time.Time{}
+
+	// The same job twice in one batch must also be saved only once.
+	if n, err := s.AddJobs(t.Context(), []job.Job{first, undated, first}); err != nil || n != 2 {
+		t.Fatalf("first AddJobs() = %d, %v; want 2", n, err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("database is not at the requested path: %v", err)
+	}
+
+	s = openTest(t, path)
+	changed := first
+	changed.Title = "Changed"
+	if n, err := s.AddJobs(t.Context(), []job.Job{changed, undated}); err != nil || n != 0 {
+		t.Fatalf("second AddJobs() = %d, %v; want 0", n, err)
+	}
+
+	got, err := s.ListJobs(t.Context(), 10)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("ListJobs() = %d jobs, %v; want 2", len(got), err)
+	}
+	if !got[0].PostedAt.IsZero() {
+		t.Errorf("unknown posting date became %v", got[0].PostedAt)
+	}
+	saved := got[1]
+	if saved.ID == 0 || saved.FirstSeenAt.IsZero() || saved.Status != job.StatusNew {
+		t.Errorf("database fields are not set: %+v", saved)
+	}
+	saved.ID, saved.FirstSeenAt, saved.Status = 0, time.Time{}, ""
+	if saved != first {
+		t.Errorf("saved job = %+v, want %+v", saved, first)
+	}
+}
+
+func TestAddJobsSavesAllOrNothing(t *testing.T) {
+	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
+	bad := testJob("2")
+	bad.URL = "javascript:alert(1)"
+	if _, err := s.AddJobs(t.Context(), []job.Job{testJob("1"), bad}); err == nil {
+		t.Fatal("invalid job accepted")
+	}
+	checkCount(t, s, 0)
+}
+
+func TestDatabaseFileIsPrivate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	openTest(t, path)
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode := info.Mode().Perm(); mode != 0o600 {
+		t.Errorf("permissions = %o, want 600", mode)
+	}
+}
+
+// Two copies of the program may start together, such as the dashboard and a
+// scheduled fetch.
+func TestConcurrentUse(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Go(func() {
+			s, err := Open(context.Background(), path)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer s.Close()
+			jobs := []job.Job{testJob("shared"), testJob(fmt.Sprint(i))}
+			if _, err := s.AddJobs(context.Background(), jobs); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	checkCount(t, openTest(t, path), 9)
+}
+
+func TestFailedMigrationChangesNothing(t *testing.T) {
+	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
+	files := fstest.MapFS{
+		"migrations/0001_jobs.sql": {Data: []byte("-- already applied")},
+		"migrations/0002_good.sql": {Data: []byte("CREATE TABLE extra (id INTEGER);")},
+		"migrations/0003_bad.sql":  {Data: []byte("NOT SQL;")},
+	}
+	if err := migrate(t.Context(), s.db, files); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
+		t.Fatalf("error = %v, want it to name the broken file", err)
+	}
+	var version, tables int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'extra'").Scan(&tables); err != nil {
+		t.Fatal(err)
+	}
+	if version != 1 || tables != 0 {
+		t.Errorf("version = %d, extra tables = %d; want 1 and 0", version, tables)
+	}
+}
+
+func TestNewerDatabaseIsRejected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	s := openTest(t, path)
+	if _, err := s.db.Exec("PRAGMA user_version = 999"); err != nil {
+		t.Fatal(err)
+	}
+	if other, err := Open(t.Context(), path); err == nil {
+		other.Close()
+		t.Error("a database from a newer version should be rejected")
+	}
+}

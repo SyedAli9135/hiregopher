@@ -23,13 +23,14 @@ It must also meet the targets for its area in [docs/QUALITY.md](docs/QUALITY.md)
 ### 1. Foundation
 
 - [x] Go module, command-line entry point and configuration
-- [ ] GitHub checks on every pull request and on `main`: formatting, vet, lint, race tests and vulnerabilities
+- [x] GitHub checks on every pull request and on `main`: formatting, vet, lint, race tests and vulnerabilities
 - [x] Structured logs that never contain private data
-- [ ] SQLite database with migrations
+- [x] SQLite database with migrations
 - [ ] Shared source interface
 - [ ] Remotive, RemoteOK and We Work Remotely sources
 - [ ] Filters for region, exclusions and obvious mismatches
-- [ ] Duplicate removal
+- [x] Duplicate protection within each source
+- [ ] Duplicate detection across sources
 - [ ] Request limits and source credit, following [docs/SOURCES.md](docs/SOURCES.md)
 - [x] `init` and `check` commands
 - [ ] `fetch` and `list` commands
