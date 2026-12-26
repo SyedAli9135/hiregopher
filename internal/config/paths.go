@@ -46,6 +46,11 @@ func (p Paths) ConfigFile() string {
 	return filepath.Join(p.ConfigDir, "config.json")
 }
 
+// ResumeFile returns the location of the master resume.
+func (p Paths) ResumeFile() string {
+	return filepath.Join(p.DataDir, "resume.json")
+}
+
 // DatabaseFile returns the location of the database.
 func (p Paths) DatabaseFile() string {
 	return filepath.Join(p.DataDir, "hiregopher.db")

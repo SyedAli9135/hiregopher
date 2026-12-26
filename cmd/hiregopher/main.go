@@ -26,6 +26,9 @@ Commands:
   check   Check that your settings and database are ready
   fetch   Get new jobs from every source
   list    Show the jobs that suit you best
+  resume <file>
+          Create your master resume from a PDF, Markdown or text file
+  score   Ask Claude how well the best jobs match your resume
   help    Show this help
 `
 
@@ -47,6 +50,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		fmt.Fprint(stdout, usage)
 		return nil
 	}
+	if args[0] == "resume" {
+		if len(args) != 2 {
+			return errors.New("usage: hiregopher resume <file>")
+		}
+		return runResume(ctx, stdout, args[1])
+	}
 	if len(args) > 1 {
 		return fmt.Errorf("%q does not take extra arguments", args[0])
 	}
@@ -63,6 +72,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runFetch(ctx, stdout)
 	case "list":
 		return runList(ctx, stdout)
+	case "score":
+		return runScore(ctx, stdout)
 	default:
 		return fmt.Errorf("unknown command %q; run \"hiregopher help\"", args[0])
 	}
