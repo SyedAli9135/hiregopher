@@ -66,7 +66,7 @@ func TestJobsAreSavedOnceAndSurviveReopening(t *testing.T) {
 		t.Fatalf("second AddJobs() = %d, %v; want 0", n, err)
 	}
 
-	got, err := s.ListJobs(t.Context(), 10)
+	got, err := s.ListJobs(t.Context())
 	if err != nil || len(got) != 2 {
 		t.Fatalf("ListJobs() = %d jobs, %v; want 2", len(got), err)
 	}
@@ -76,6 +76,9 @@ func TestJobsAreSavedOnceAndSurviveReopening(t *testing.T) {
 	saved := got[1]
 	if saved.ID == 0 || saved.FirstSeenAt.IsZero() || saved.Status != job.StatusNew {
 		t.Errorf("database fields are not set: %+v", saved)
+	}
+	if saved.Description, err = s.Description(t.Context(), saved.ID); err != nil {
+		t.Fatal(err)
 	}
 	saved.ID, saved.FirstSeenAt, saved.Status = 0, time.Time{}, ""
 	if saved != first {
@@ -134,9 +137,10 @@ func TestConcurrentUse(t *testing.T) {
 func TestFailedMigrationChangesNothing(t *testing.T) {
 	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
 	files := fstest.MapFS{
-		"migrations/0001_jobs.sql": {Data: []byte("-- already applied")},
-		"migrations/0002_good.sql": {Data: []byte("CREATE TABLE extra (id INTEGER);")},
-		"migrations/0003_bad.sql":  {Data: []byte("NOT SQL;")},
+		"migrations/0000_first.sql": {Data: []byte("-- already applied")},
+		"migrations/0001_jobs.sql":  {Data: []byte("-- already applied")},
+		"migrations/0002_good.sql":  {Data: []byte("CREATE TABLE extra (id INTEGER);")},
+		"migrations/0003_bad.sql":   {Data: []byte("NOT SQL;")},
 	}
 	if err := migrate(t.Context(), s.db, files); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
 		t.Fatalf("error = %v, want it to name the broken file", err)
@@ -148,8 +152,8 @@ func TestFailedMigrationChangesNothing(t *testing.T) {
 	if err := s.db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'extra'").Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if version != 1 || tables != 0 {
-		t.Errorf("version = %d, extra tables = %d; want 1 and 0", version, tables)
+	if version != 2 || tables != 0 {
+		t.Errorf("version = %d, extra tables = %d; want 2 and 0", version, tables)
 	}
 }
 

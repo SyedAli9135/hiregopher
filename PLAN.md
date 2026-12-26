@@ -26,14 +26,14 @@ It must also meet the targets for its area in [docs/QUALITY.md](docs/QUALITY.md)
 - [x] GitHub checks on every pull request and on `main`: formatting, vet, lint, race tests and vulnerabilities
 - [x] Structured logs that never contain private data
 - [x] SQLite database with migrations
-- [ ] Shared source interface
-- [ ] Remotive, RemoteOK and We Work Remotely sources
-- [ ] Filters for region, exclusions and obvious mismatches
+- [x] Shared source interface
+- [x] Remotive, RemoteOK and We Work Remotely sources
+- [x] Filters for region, exclusions and obvious mismatches
 - [x] Duplicate protection within each source
-- [ ] Duplicate detection across sources
-- [ ] Request limits and source credit, following [docs/SOURCES.md](docs/SOURCES.md)
+- [x] Duplicate detection across sources
+- [x] Request limits and source credit, following [docs/SOURCES.md](docs/SOURCES.md)
 - [x] `init` and `check` commands
-- [ ] `fetch` and `list` commands
+- [x] `fetch` and `list` commands
 
 **Done when:** `fetch` saves real jobs, a second run adds no duplicates, and one
 failing source does not stop the others.

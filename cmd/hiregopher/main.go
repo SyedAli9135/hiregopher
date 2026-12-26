@@ -24,6 +24,8 @@ Usage:
 Commands:
   init    Create your private folders, settings and database
   check   Check that your settings and database are ready
+  fetch   Get new jobs from every source
+  list    Show the jobs that suit you best
   help    Show this help
 `
 
@@ -57,6 +59,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runInit(ctx, stdout)
 	case "check":
 		return runCheck(ctx, stdout, stderr)
+	case "fetch":
+		return runFetch(ctx, stdout)
+	case "list":
+		return runList(ctx, stdout)
 	default:
 		return fmt.Errorf("unknown command %q; run \"hiregopher help\"", args[0])
 	}
@@ -89,37 +95,40 @@ func runInit(ctx context.Context, stdout io.Writer) error {
 }
 
 func runCheck(ctx context.Context, stdout, stderr io.Writer) error {
-	paths, err := config.DefaultPaths()
-	if err != nil {
-		return err
-	}
-	cfg, err := config.Load(paths.ConfigFile())
-	if errors.Is(err, fs.ErrNotExist) {
-		return errors.New("no settings found; run \"hiregopher init\" first")
-	}
-	if err != nil {
-		return err
-	}
-
-	// Never log setting values: they describe the user.
-	newLogger(stderr, cfg.LogLevel).Debug("settings loaded", "path", paths.ConfigFile())
-	fmt.Fprintln(stdout, "Settings are valid.")
-
-	// Opening would create a missing database, so look for the file first.
-	if _, err := os.Stat(paths.DatabaseFile()); errors.Is(err, fs.ErrNotExist) {
-		return errors.New("no database found; run \"hiregopher init\" first")
-	}
-	db, err := store.Open(ctx, paths.DatabaseFile())
+	cfg, db, err := openApp(ctx)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
+
+	// Never log setting values: they describe the user.
+	newLogger(stderr, cfg.LogLevel).Debug("settings loaded")
 	n, err := db.CountJobs(ctx)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "Database is ready. Jobs saved: %d\n", n)
+	fmt.Fprintf(stdout, "Settings are valid.\nDatabase is ready. Jobs saved: %d\n", n)
 	return nil
+}
+
+// openApp loads the settings and opens the database for the other commands.
+func openApp(ctx context.Context) (config.Config, *store.Store, error) {
+	paths, err := config.DefaultPaths()
+	if err != nil {
+		return config.Config{}, nil, err
+	}
+	// Opening would create a missing database, so look for the files first.
+	for _, file := range []string{paths.ConfigFile(), paths.DatabaseFile()} {
+		if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
+			return config.Config{}, nil, fmt.Errorf("%s is missing; run \"hiregopher init\" first", file)
+		}
+	}
+	cfg, err := config.Load(paths.ConfigFile())
+	if err != nil {
+		return config.Config{}, nil, err
+	}
+	db, err := store.Open(ctx, paths.DatabaseFile())
+	return cfg, db, err
 }
 
 func newLogger(w io.Writer, level slog.Level) *slog.Logger {

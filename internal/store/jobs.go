@@ -56,12 +56,13 @@ func (s *Store) CountJobs(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// ListJobs returns up to limit jobs, with the most recently found first.
-func (s *Store) ListJobs(ctx context.Context, limit int) ([]job.Job, error) {
+// ListJobs returns every job, with the most recently found first. Descriptions
+// are left out because they are large.
+func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, description, posted_at, status, first_seen_at
-		FROM jobs ORDER BY first_seen_at DESC, id DESC LIMIT ?`, limit)
+			salary, posted_at, status, first_seen_at
+		FROM jobs ORDER BY first_seen_at DESC, id DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
 	}
@@ -73,7 +74,7 @@ func (s *Store) ListJobs(ctx context.Context, limit int) ([]job.Job, error) {
 		var posted sql.NullInt64
 		var firstSeen int64
 		if err := rows.Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-			&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen); err != nil {
+			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen); err != nil {
 			return nil, fmt.Errorf("read job: %w", err)
 		}
 		if posted.Valid {
@@ -86,4 +87,13 @@ func (s *Store) ListJobs(ctx context.Context, limit int) ([]job.Job, error) {
 		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	return jobs, nil
+}
+
+// Description returns the full text of one job.
+func (s *Store) Description(ctx context.Context, id int64) (string, error) {
+	var text string
+	if err := s.db.QueryRowContext(ctx, "SELECT description FROM jobs WHERE id = ?", id).Scan(&text); err != nil {
+		return "", fmt.Errorf("read description of job %d: %w", id, err)
+	}
+	return text, nil
 }
