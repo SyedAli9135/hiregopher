@@ -1,0 +1,6 @@
+{{template "print-head" .}}
+<p>{{date .Today}}</p>
+<p><b>{{.Job.Title}}{{with .Job.Company}}, {{.}}{{end}}</b></p>
+{{range .Paragraphs}}<p class="text">{{.}}</p>{{end}}
+<p>Kind regards,<br>{{.Master.Name}}</p>
+</body></html>

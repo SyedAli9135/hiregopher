@@ -1,0 +1,17 @@
+{{template "head" .}}
+<h1>Your data</h1>
+<p>Everything is stored on this computer. Your settings are in <code>{{.Paths.ConfigDir}}</code> and your data is in <code>{{.Paths.DataDir}}</code>.</p>
+<section class="card">
+  <h2>Export</h2>
+  <p>Download your resume, jobs, scores, documents and notes as one readable JSON file. It contains private details, so store it safely.</p>
+  <a class="button" href="/data/export">Export everything</a>
+</section>
+<section class="card">
+  <h2>Delete everything</h2>
+  <p>This deletes your master resume with its older versions, and all jobs, scores, documents and notes. It cannot be undone. Your settings, exported files and PDFs stay.</p>
+  <form class="bar" method="post" action="/data/delete">
+    <label>Type {{.Word}} to confirm <input name="word" autocomplete="off" required></label>
+    <button class="danger">Delete everything</button>
+  </form>
+</section>
+{{template "foot"}}

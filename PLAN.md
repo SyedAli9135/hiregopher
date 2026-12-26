@@ -66,14 +66,14 @@ employer or number is flagged.
 
 ### 3. Dashboard
 
-- [ ] Local web server with ranked jobs, search and filters
-- [ ] Job page with score, evidence, gaps and source link
-- [ ] Printable resume and cover letter, saved as PDF with selectable text
-- [ ] Side-by-side draft review and editing
-- [ ] Approve, skip with a reason, mark applied, and later statuses
-- [ ] Add a job manually from any site
-- [ ] Notes, contacts and follow-up dates
-- [ ] Export all data, and delete a job, a contact or everything
+- [x] Local web server with ranked jobs, search and filters
+- [x] Job page with score, evidence, gaps and source link
+- [x] Printable resume and cover letter, saved as PDF with selectable text
+- [x] Side-by-side draft review and editing
+- [x] Approve, skip with a reason, mark applied, and later statuses
+- [x] Add a job manually from any site
+- [x] Notes, contacts and follow-up dates
+- [x] Export all data, and delete a job, a contact or everything
 
 **Done when:** a job can go from new to applied without using the terminal.
 

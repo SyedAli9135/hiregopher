@@ -3,17 +3,17 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/SyedAli9135/hiregopher/internal/app"
 	"github.com/SyedAli9135/hiregopher/internal/config"
 	"github.com/SyedAli9135/hiregopher/internal/store"
+	"github.com/SyedAli9135/hiregopher/internal/web"
 )
 
 const usage = `HireGopher helps you find and prepare for remote jobs.
@@ -31,6 +31,7 @@ Commands:
   score   Ask Claude how well the best jobs match your resume
   draft <ID>
           Prepare a tailored resume and cover letter for one job
+  serve   Open the dashboard on this computer
   help    Show this help
 `
 
@@ -72,6 +73,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runInit(ctx, stdout)
 	case "check":
 		return runCheck(ctx, stdout, stderr)
+	case "serve":
+		return runServe(ctx, stdout, stderr)
 	case "fetch":
 		return runFetch(ctx, stdout)
 	case "list":
@@ -110,15 +113,19 @@ func runInit(ctx context.Context, stdout io.Writer) error {
 }
 
 func runCheck(ctx context.Context, stdout, stderr io.Writer) error {
-	cfg, db, err := openApp(ctx)
+	a, err := app.Open(ctx)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer a.DB.Close()
+	cfg, err := a.Config()
+	if err != nil {
+		return err
+	}
 
 	// Never log setting values: they describe the user.
 	newLogger(stderr, cfg.LogLevel).Debug("settings loaded")
-	n, err := db.CountJobs(ctx)
+	n, err := a.DB.CountJobs(ctx)
 	if err != nil {
 		return err
 	}
@@ -126,24 +133,19 @@ func runCheck(ctx context.Context, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// openApp loads the settings and opens the database for the other commands.
-func openApp(ctx context.Context) (config.Config, *store.Store, error) {
-	paths, err := config.DefaultPaths()
+func runServe(ctx context.Context, stdout, stderr io.Writer) error {
+	a, err := app.Open(ctx)
 	if err != nil {
-		return config.Config{}, nil, err
+		return err
 	}
-	// Opening would create a missing database, so look for the files first.
-	for _, file := range []string{paths.ConfigFile(), paths.DatabaseFile()} {
-		if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
-			return config.Config{}, nil, fmt.Errorf("%s is missing; run \"hiregopher init\" first", file)
-		}
-	}
-	cfg, err := config.Load(paths.ConfigFile())
+	defer a.DB.Close()
+	cfg, err := a.Config()
 	if err != nil {
-		return config.Config{}, nil, err
+		return err
 	}
-	db, err := store.Open(ctx, paths.DatabaseFile())
-	return cfg, db, err
+	return web.Serve(ctx, a, newLogger(stderr, cfg.LogLevel), cfg.Port, func(url string) {
+		fmt.Fprintf(stdout, "Dashboard: %s\nPress Ctrl+C to stop.\n", url)
+	})
 }
 
 func newLogger(w io.Writer, level slog.Level) *slog.Logger {

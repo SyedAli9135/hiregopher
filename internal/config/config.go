@@ -23,6 +23,7 @@ const (
 // Config contains all user settings.
 type Config struct {
 	LogLevel slog.Level `json:"log_level"`
+	Port     int        `json:"port"` // where the dashboard is opened
 	Search   job.Search `json:"search"`
 	AI       AI         `json:"ai"`
 }
@@ -37,6 +38,7 @@ type AI struct {
 func Default() Config {
 	return Config{
 		LogLevel: slog.LevelInfo,
+		Port:     8787,
 		Search:   job.Search{Roles: []string{}, ExcludeKeywords: []string{}},
 		AI:       AI{Model: "sonnet", MaxScoresPerRun: 25},
 	}
@@ -53,6 +55,9 @@ func (c Config) Validate() error {
 	}
 	if _, err := time.LoadLocation(c.Search.TimeZone); err != nil {
 		errs = append(errs, errors.New("search.time_zone must be a name such as Europe/London"))
+	}
+	if c.Port < 1024 || c.Port > 65535 {
+		errs = append(errs, errors.New("port must be between 1024 and 65535"))
 	}
 	if c.AI.Model == "" || strings.HasPrefix(c.AI.Model, "-") {
 		errs = append(errs, errors.New("ai.model must be a Claude model name such as sonnet"))

@@ -1,0 +1,59 @@
+{{template "head" .}}
+{{define "lines"}}
+  {{range .}}
+  <section class="edit">
+    <h3>{{.Heading}} <span class="meta">{{.Dates}}</span></h3>
+    {{range .Lines}}
+    <div class="pair">
+      <p><span class="meta">Master resume</span><br>{{.Original}}</p>
+      <label><span class="meta">This application</span><textarea name="{{.Field}}" rows="3">{{.Text}}</textarea></label>
+    </div>
+    {{else}}<p class="meta">No details are shown for this entry.</p>{{end}}
+  </section>
+  {{end}}
+{{end}}
+<p><a href="/jobs/{{.Job.ID}}">Back to the job</a></p>
+<h1>{{.Title}}</h1>
+<p class="meta">{{.Job.Company}} · written by {{.Draft.Model}} · status: <b>{{.Job.Status}}</b></p>
+{{if .Saved}}<p class="notice" role="status">Your changes are saved.</p>{{end}}
+
+{{if .Warnings}}
+<section class="notice bad">
+  <b>Please check these claims.</b> Your master resume does not clearly support the marked words. Change them, or keep them if they are true.
+  <ul>{{range .Warnings}}<li>{{.Where}}: {{range $i, $w := .Words}}{{if $i}}, {{end}}<mark>{{$w}}</mark>{{end}} in “{{.Text}}”</li>{{end}}</ul>
+</section>
+{{else}}<p class="notice">No unsupported claims were found. This check is not perfect, so please read everything yourself.</p>{{end}}
+{{if .Draft.Notes}}<section class="notice"><b>Removed from Claude's answer</b><ul>{{range .Draft.Notes}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{if .Draft.Draft.Gaps}}<details class="card" open><summary>What the job asks for that your resume does not show</summary>
+  <ul>{{range .Draft.Draft.Gaps}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+
+<div class="bar">
+  <a class="button" href="/jobs/{{.Job.ID}}/resume" target="_blank">Print resume</a>
+  <a class="button" href="/jobs/{{.Job.ID}}/letter" target="_blank">Print cover letter</a>
+  {{if eq .Job.Status "drafted"}}<form method="post" action="/jobs/{{.Job.ID}}/status"><input type="hidden" name="to" value="approved"><button class="primary">Approve documents</button></form>{{end}}
+</div>
+<p class="meta">To make a PDF, open a print page, press Ctrl+P and choose “Save as PDF”. Save your changes before you approve.</p>
+
+<form method="post" action="/jobs/{{.Job.ID}}/draft/save">
+  <input type="hidden" name="draft_id" value="{{.Draft.ID}}">
+  <fieldset {{if not .CanEdit}}disabled{{end}}>
+    <section class="card stack">
+      <h2>Cover letter</h2>
+      <textarea name="cover_letter" rows="16" aria-label="Cover letter">{{.Draft.Draft.CoverLetter}}</textarea>
+    </section>
+    {{if .Draft.Draft.Answers}}<section class="card stack">
+      <h2>Questions in the post</h2>
+      {{range $i, $a := .Draft.Draft.Answers}}<label>{{$a.Question}}<textarea name="answer.{{$i}}" rows="3">{{$a.Answer}}</textarea></label>{{end}}
+    </section>{{end}}
+    <section class="card stack">
+      <h2>Resume</h2>
+      <label>Summary <textarea name="summary" rows="3">{{.Draft.Draft.Summary}}</textarea></label>
+      {{template "lines" .Jobs}}
+      {{template "lines" .Projects}}
+      <label>Skills, separated by commas <textarea name="skills" rows="2">{{join .Draft.Draft.Skills}}</textarea></label>
+      <p class="meta">Empty a line to remove it. Employers, titles, dates and education always come from your master resume.</p>
+    </section>
+    {{if .CanEdit}}<button class="primary">Save changes</button>{{end}}
+  </fieldset>
+</form>
+{{template "foot"}}
