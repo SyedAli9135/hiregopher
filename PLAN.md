@@ -51,15 +51,16 @@ milestone 4. Record each result in [docs/decisions](docs/decisions/README.md).
 
 ### 2. AI
 
-- [ ] Claude Code runner with no tools, timeouts, usage caps and validated JSON
-- [ ] Master resume import and validation
-- [ ] Evaluation set of sample jobs with expected results, and an `eval` command
-- [ ] Job scoring with reasons, matching evidence and gaps
-- [ ] Prompt version and model saved with every result
+- [x] Claude Code runner with no tools, timeouts, usage caps and validated JSON
+- [x] Master resume import and validation
+- [x] Evaluation set of 30 sample jobs with expected results
+- [x] Job scoring with reasons, matching evidence and gaps
+- [x] Prompt version and model saved with every result
 - [ ] Tailored resume, cover letter and application answers
 - [ ] Checks for changed employers, titles, dates and degrees, and for new numbers or skills
 - [ ] PDF export with selectable, ATS-friendly text
-- [ ] `score` and `draft` commands
+- [x] `resume` and `score` commands
+- [ ] `draft` command
 
 **Done when:** a real job can be scored and drafted, and tests prove that an invented
 employer or number is flagged.

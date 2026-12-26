@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/job"
@@ -23,6 +24,13 @@ const (
 type Config struct {
 	LogLevel slog.Level `json:"log_level"`
 	Search   job.Search `json:"search"`
+	AI       AI         `json:"ai"`
+}
+
+// AI controls how Claude is used.
+type AI struct {
+	Model           string `json:"model"`              // a Claude Code model name
+	MaxScoresPerRun int    `json:"max_scores_per_run"` // limits usage
 }
 
 // Default returns the settings written by the init command.
@@ -30,6 +38,7 @@ func Default() Config {
 	return Config{
 		LogLevel: slog.LevelInfo,
 		Search:   job.Search{Roles: []string{}, ExcludeKeywords: []string{}},
+		AI:       AI{Model: "sonnet", MaxScoresPerRun: 25},
 	}
 }
 
@@ -44,6 +53,12 @@ func (c Config) Validate() error {
 	}
 	if _, err := time.LoadLocation(c.Search.TimeZone); err != nil {
 		errs = append(errs, errors.New("search.time_zone must be a name such as Europe/London"))
+	}
+	if c.AI.Model == "" || strings.HasPrefix(c.AI.Model, "-") {
+		errs = append(errs, errors.New("ai.model must be a Claude model name such as sonnet"))
+	}
+	if c.AI.MaxScoresPerRun < 1 || c.AI.MaxScoresPerRun > 200 {
+		errs = append(errs, errors.New("ai.max_scores_per_run must be between 1 and 200"))
 	}
 	if c.Search.Country != "" && !job.KnownCountry(c.Search.Country) {
 		errs = append(errs, errors.New("search.country is not recognized; use the full English name, or leave it empty"))

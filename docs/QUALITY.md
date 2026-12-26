@@ -39,6 +39,16 @@ GitHub checks never call live job sites or Claude.
 5. Reject a change that lowers agreement or misses a planted false fact, unless the
    reason is recorded and accepted.
 
+Run the scoring evaluation with a model name:
+
+```bash
+HIREGOPHER_EVAL=sonnet go test ./internal/ai -run Evaluate -v
+```
+
+| Date | Prompt | Model | Agreement | Serious mistakes |
+|---|---|---|---|---|
+| 2026-12-26 | `score-1` | `claude-sonnet-5-6` | 28 of 30 (93%) | 0 |
+
 Results vary between runs, so repeat a close comparison before deciding. A private set
 based on the user's own choices can be kept outside the repository.
 

@@ -1,13 +1,16 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"text/tabwriter"
 
+	"github.com/SyedAli9135/hiregopher/internal/job"
 	"github.com/SyedAli9135/hiregopher/internal/source"
 )
 
@@ -57,13 +60,22 @@ func runList(ctx context.Context, stdout io.Writer) error {
 		return nil
 	}
 
+	scores, err := db.Scores(ctx)
+	if err != nil {
+		return err
+	}
+
 	selected := cfg.Search.Select(jobs)
+	// Scored jobs come first, with the best at the top.
+	slices.SortStableFunc(selected.Jobs, func(a, b job.Job) int {
+		return cmp.Compare(scoreOrder(scores, b), scoreOrder(scores, a))
+	})
 	shown := selected.Jobs[:min(listLength, len(selected.Jobs))]
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "ID\tTITLE\tCOMPANY\tLOCATION\tSOURCE")
+	fmt.Fprintln(table, "ID\tSCORE\tTITLE\tCOMPANY\tLOCATION\tSOURCE")
 	for _, j := range shown {
-		fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\n",
-			j.ID, shorten(j.Title, 50), shorten(j.Company, 25), shorten(j.Location, 25), j.Source)
+		fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\t%s\n",
+			j.ID, scoreText(scores, j), shorten(j.Title, 50), shorten(j.Company, 25), shorten(j.Location, 25), j.Source)
 	}
 	if err := table.Flush(); err != nil {
 		return err
@@ -71,6 +83,21 @@ func runList(ctx context.Context, stdout io.Writer) error {
 	fmt.Fprintf(stdout, "\nShowing %d of %d suitable jobs. Hidden: %d mismatches, %d duplicates.\n",
 		len(shown), len(selected.Jobs), selected.Mismatched, selected.Duplicates)
 	return nil
+}
+
+// scoreOrder places unscored jobs below every scored one.
+func scoreOrder(scores map[int64]job.Score, j job.Job) int {
+	if s, ok := scores[j.ID]; ok {
+		return s.Value
+	}
+	return -1
+}
+
+func scoreText(scores map[int64]job.Score, j job.Job) string {
+	if s, ok := scores[j.ID]; ok {
+		return fmt.Sprintf("%d %s", s.Value, s.Verdict())
+	}
+	return "-"
 }
 
 // shorten limits s to n characters.
