@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -96,6 +95,7 @@ func (s *server) handler() http.Handler {
 	page("POST /data/delete", s.deleteEverything)
 	page("POST /fetch", s.fetch)
 	page("POST /score", s.scoreNew)
+	page("GET /progress", s.progress)
 	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, files, "style.css")
 	})
@@ -153,7 +153,7 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 // render builds the whole page first, so an error cannot leave half a page.
 func (s *server) render(w http.ResponseWriter, status int, name string, data map[string]any) error {
-	data["Task"] = s.tasks.current()
+	data["Task"] = s.tasks.show()
 	var page bytes.Buffer
 	if err := templates.ExecuteTemplate(&page, name, data); err != nil {
 		return fmt.Errorf("build page: %w", err)
@@ -178,12 +178,3 @@ func redirect(w http.ResponseWriter, r *http.Request, path string) error {
 }
 
 func jobPath(id int64) string { return "/jobs/" + strconv.FormatInt(id, 10) }
-
-// back returns to the page that sent the form, if it is one of ours.
-func back(w http.ResponseWriter, r *http.Request) error {
-	from, err := url.Parse(r.Referer())
-	if err != nil || from.Host != r.Host || !strings.HasPrefix(from.Path, "/") || strings.HasPrefix(from.Path, "//") {
-		return redirect(w, r, "/")
-	}
-	return redirect(w, r, from.RequestURI())
-}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {{if .Task.Running}}<meta http-equiv="refresh" content="3">{{end}}
+  {{if .Refresh}}<meta http-equiv="refresh" content="2">{{end}}
   <title>{{.Title}} · HireGopher</title>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -15,7 +15,7 @@
 <main>
 {{with .Task}}{{if .Message}}
 <p class="notice {{if .Failed}}bad{{else if .Running}}busy{{end}}" role="status">
-  {{.Message}}{{if .Link}} <a href="{{.Link}}">View</a>{{end}}
+  {{.Message}}{{if .Running}} <a href="/progress">Show progress</a>{{else if .Link}} <a href="{{.Link}}">View</a>{{end}}
 </p>
 {{end}}{{end}}
 {{end}}

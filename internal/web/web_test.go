@@ -179,6 +179,37 @@ func TestOldOrUnsupportedEditsAreRejected(t *testing.T) {
 	contains(t, c.post("/jobs/1/draft/save", url.Values{"draft_id": {"2"}, "skills": {"Go, Rust"}}, http.StatusBadRequest), "Rust")
 }
 
+func TestProgress(t *testing.T) {
+	c := newClient(t, testJob("1"))
+	finish := make(chan struct{})
+	err := c.s.tasks.start("Working hard", "/jobs/1", func(context.Context, func(string)) (string, error) {
+		<-finish
+		return "All done", nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contains(t, c.get("/progress"), "Working hard", `http-equiv="refresh"`)
+	// The user may be typing notes here, so this page must not reload.
+	if strings.Contains(c.get("/jobs/1"), `http-equiv="refresh"`) {
+		t.Error("the job page reloads itself")
+	}
+	r := httptest.NewRequest("POST", "/score", nil)
+	if w := c.send(r); w.Code != http.StatusBadRequest {
+		t.Errorf("a second task = %d, want 400", w.Code)
+	}
+	close(finish)
+	c.s.tasks.wait()
+
+	if w := c.send(httptest.NewRequest("GET", "/progress", nil)); w.Header().Get("Location") != "/jobs/1" {
+		t.Errorf("finished task leads to %q", w.Header().Get("Location"))
+	}
+	contains(t, c.get("/jobs/1"), "All done")
+	if strings.Contains(c.get("/jobs/1"), "All done") {
+		t.Error("the message is shown again")
+	}
+}
+
 func TestExportAndDelete(t *testing.T) {
 	c := newClient(t, testJob("1"), testJob("2"))
 	c.post("/jobs/1/draft", nil, http.StatusSeeOther)

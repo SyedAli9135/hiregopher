@@ -246,7 +246,7 @@ func (s *server) fetch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return back(w, r)
+	return redirect(w, r, "/progress")
 }
 
 func (s *server) scoreNew(w http.ResponseWriter, r *http.Request) error {
@@ -265,7 +265,7 @@ func (s *server) scoreNew(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return back(w, r)
+	return redirect(w, r, "/progress")
 }
 
 func (s *server) scoreJob(w http.ResponseWriter, r *http.Request) error {
@@ -280,7 +280,7 @@ func (s *server) scoreJob(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return redirect(w, r, jobPath(j.ID))
+	return redirect(w, r, "/progress")
 }
 
 func (s *server) writeDraft(w http.ResponseWriter, r *http.Request) error {
@@ -296,7 +296,7 @@ func (s *server) writeDraft(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return redirect(w, r, jobPath(j.ID))
+	return redirect(w, r, "/progress")
 }
 
 func (s *server) jobFor(r *http.Request) (job.Job, error) {
@@ -305,4 +305,14 @@ func (s *server) jobFor(r *http.Request) (job.Job, error) {
 		return job.Job{}, err
 	}
 	return s.app.DB.Job(r.Context(), id)
+}
+
+// progress is the only page that reloads itself. Others could lose text that
+// the user is typing.
+func (s *server) progress(w http.ResponseWriter, r *http.Request) error {
+	task := s.tasks.current()
+	if !task.Running {
+		return redirect(w, r, cmp.Or(task.Link, "/"))
+	}
+	return s.render(w, http.StatusOK, "progress.html", map[string]any{"Title": "Working on it", "Refresh": true})
 }

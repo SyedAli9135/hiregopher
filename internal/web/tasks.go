@@ -6,7 +6,7 @@ import (
 )
 
 // tasks runs slow work, such as asking Claude, one task at a time in the
-// background. Pages show the latest message.
+// background.
 type tasks struct {
 	ctx context.Context // ends when the dashboard stops
 	wg  sync.WaitGroup
@@ -53,6 +53,17 @@ func (t *tasks) current() taskState {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.state
+}
+
+// show returns the state for a page. A finished task is shown only once.
+func (t *tasks) show() taskState {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	state := t.state
+	if !state.Running {
+		t.state = taskState{}
+	}
+	return state
 }
 
 func (t *tasks) wait() { t.wg.Wait() }
