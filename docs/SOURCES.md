@@ -1,0 +1,26 @@
+# Job sources
+
+Every source needs an entry here before its code is written. Limits are enforced in code
+and must survive a restart. Always show the source name and link to the original posting.
+
+| Source | Access | Known rules | Our limit | Milestone |
+|---|---|---|---|---|
+| [Remotive](https://remotive.com/api-documentation) | Public JSON API | Credit and link back; do not repost to other job sites; about 4 requests a day at most | Every 6 hours | 1 |
+| [RemoteOK](https://remoteok.com/api) | Public JSON API | Credit and link back with a normal followed link; do not use its logo | Every 6 hours | 1 |
+| We Work Remotely | Public RSS feed | Feed suggests a 60-minute refresh; full terms to be checked | Every 6 hours | 1 |
+| Greenhouse | Public company boards | To be checked | Every 12 hours per company | 6 |
+| Lever | Public company boards | To be checked | Every 12 hours per company | 6 |
+| Ashby | Public company boards | To be checked | Every 12 hours per company | 6 |
+| LinkedIn alerts | The user's own mailbox | Read emails only; never open LinkedIn pages automatically | Set in experiment E1 | 4B |
+
+The Remotive and RemoteOK rules come from notices in their API responses, seen on
+2026-12-26. The limits of 6 and 12 hours are our own choices.
+
+## Checklist for a new source
+
+- [ ] Terms read, with the date and rules recorded above
+- [ ] Public feed or official API, with no login or bot protection bypassed
+- [ ] Generic app name in requests, with no personal details
+- [ ] Timeout, response size limit and request limit
+- [ ] Saved test sample with invented or minimal content
+- [ ] Source name and original link shown in the dashboard
