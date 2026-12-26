@@ -1,0 +1,35 @@
+# Build output
+/bin/
+/dist/
+/hiregopher
+*.exe
+*.test
+*.out
+coverage.*
+
+# Personal data belongs in ~/.config and ~/.local/share, never here.
+# These rules are only a safety net.
+/data/
+/private/
+*.db
+*.db-shm
+*.db-wal
+*.pdf
+*.docx
+*.zip
+.env
+.env.*
+!.env.example
+config.json
+token*.json
+credentials*.json
+client_secret*.json
+*.pem
+*.key
+
+# Editors and local tooling
+.idea/
+.vscode/
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
