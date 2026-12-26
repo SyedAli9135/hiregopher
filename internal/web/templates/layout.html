@@ -1,0 +1,29 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{if .Task.Running}}<meta http-equiv="refresh" content="3">{{end}}
+  <title>{{.Title}} · HireGopher</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">HireGopher</a>
+  <nav><a href="/jobs/new">Add a job</a> <a href="/data">Your data</a></nav>
+</header>
+<main>
+{{with .Task}}{{if .Message}}
+<p class="notice {{if .Failed}}bad{{else if .Running}}busy{{end}}" role="status">
+  {{.Message}}{{if .Link}} <a href="{{.Link}}">View</a>{{end}}
+</p>
+{{end}}{{end}}
+{{end}}
+
+{{define "foot"}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "score"}}{{if .}}<span class="score {{.Verdict}}"><b>{{.Value}}</b> {{.Verdict}}</span>{{else}}<span class="score none">Not scored</span>{{end}}{{end}}

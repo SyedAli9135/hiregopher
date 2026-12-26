@@ -1,30 +1,26 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
-	"slices"
 	"text/tabwriter"
 
-	"github.com/SyedAli9135/hiregopher/internal/job"
-	"github.com/SyedAli9135/hiregopher/internal/source"
+	"github.com/SyedAli9135/hiregopher/internal/app"
 )
 
 const listLength = 30
 
 func runFetch(ctx context.Context, stdout io.Writer) error {
-	_, db, err := openApp(ctx)
+	a, err := app.Open(ctx)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer a.DB.Close()
 
 	failed := 0
-	results := source.FetchAll(ctx, http.DefaultClient, db, source.All())
+	results := a.Fetch(ctx)
 	for _, r := range results {
 		switch {
 		case r.Err != nil:
@@ -46,58 +42,37 @@ func runFetch(ctx context.Context, stdout io.Writer) error {
 }
 
 func runList(ctx context.Context, stdout io.Writer) error {
-	cfg, db, err := openApp(ctx)
+	a, err := app.Open(ctx)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
-	jobs, err := db.ListJobs(ctx)
+	defer a.DB.Close()
+	jobs, selection, err := a.NewJobs(ctx)
 	if err != nil {
 		return err
 	}
 	if len(jobs) == 0 {
-		fmt.Fprintln(stdout, "No jobs yet. Run \"hiregopher fetch\" first.")
+		fmt.Fprintln(stdout, "No suitable new jobs. Run \"hiregopher fetch\" to look for more.")
 		return nil
 	}
 
-	scores, err := db.Scores(ctx)
-	if err != nil {
-		return err
-	}
-
-	selected := cfg.Search.Select(jobs)
-	// Scored jobs come first, with the best at the top.
-	slices.SortStableFunc(selected.Jobs, func(a, b job.Job) int {
-		return cmp.Compare(scoreOrder(scores, b), scoreOrder(scores, a))
-	})
-	shown := selected.Jobs[:min(listLength, len(selected.Jobs))]
+	shown := jobs[:min(listLength, len(jobs))]
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(table, "ID\tSCORE\tTITLE\tCOMPANY\tLOCATION\tSOURCE")
 	for _, j := range shown {
+		score := "-"
+		if j.Score != nil {
+			score = fmt.Sprintf("%d %s", j.Score.Value, j.Score.Verdict())
+		}
 		fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\t%s\n",
-			j.ID, scoreText(scores, j), shorten(j.Title, 50), shorten(j.Company, 25), shorten(j.Location, 25), j.Source)
+			j.ID, score, shorten(j.Title, 50), shorten(j.Company, 25), shorten(j.Location, 25), j.Source)
 	}
 	if err := table.Flush(); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "\nShowing %d of %d suitable jobs. Hidden: %d mismatches, %d duplicates.\n",
-		len(shown), len(selected.Jobs), selected.Mismatched, selected.Duplicates)
+	fmt.Fprintf(stdout, "\nShowing %d of %d suitable new jobs. Hidden: %d mismatches, %d duplicates.\n",
+		len(shown), len(jobs), selection.Mismatched, selection.Duplicates)
 	return nil
-}
-
-// scoreOrder places unscored jobs below every scored one.
-func scoreOrder(scores map[int64]job.Score, j job.Job) int {
-	if s, ok := scores[j.ID]; ok {
-		return s.Value
-	}
-	return -1
-}
-
-func scoreText(scores map[int64]job.Score, j job.Job) string {
-	if s, ok := scores[j.ID]; ok {
-		return fmt.Sprintf("%d %s", s.Value, s.Verdict())
-	}
-	return "-"
 }
 
 // shorten limits s to n characters.

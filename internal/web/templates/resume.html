@@ -1,0 +1,13 @@
+{{template "print-head" .}}
+<p>{{.Draft.Summary}}</p>
+{{if .Draft.Skills}}<h2>Skills</h2><p>{{join .Draft.Skills}}</p>{{end}}
+{{if .Jobs}}<h2>Experience</h2>
+{{range .Jobs}}<section><h3>{{.Heading}}</h3><p class="dates">{{.Dates}}</p>
+<ul>{{range .Lines}}<li>{{.Text}}</li>{{end}}</ul></section>{{end}}{{end}}
+{{if .Projects}}<h2>Projects</h2>
+{{range .Projects}}<section><h3>{{.Heading}}</h3>{{with .Link}}<p class="dates">{{.}}</p>{{end}}
+<ul>{{range .Lines}}<li>{{.Text}}</li>{{end}}</ul></section>{{end}}{{end}}
+{{if .Master.Education}}<h2>Education</h2>
+{{range .Master.Education}}<section><h3>{{.Degree}}{{with .School}}, {{.}}{{end}}</h3><p class="dates">{{.Start}}{{if and .Start .End}} – {{end}}{{.End}}</p></section>{{end}}{{end}}
+{{if .Master.Other}}<h2>Other</h2><ul>{{range .Master.Other}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</body></html>

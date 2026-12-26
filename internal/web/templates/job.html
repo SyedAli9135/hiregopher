@@ -1,0 +1,77 @@
+{{template "head" .}}
+{{$job := .Job}}
+<div class="heading">
+  <div>
+    <h1>{{$job.Title}}</h1>
+    <p class="meta">{{with $job.Company}}{{.}} · {{end}}{{with $job.Location}}{{.}} · {{end}}{{with $job.Salary}}{{.}} · {{end}}{{if not $job.PostedAt.IsZero}}posted {{date $job.PostedAt}} · {{end}}status: <b>{{$job.Status}}</b></p>
+    <p><a href="{{$job.URL}}" target="_blank" rel="noopener">Open the original post</a> <span class="meta">({{sourceName $job.Source}})</span></p>
+  </div>
+  {{template "score" $job.Score}}
+</div>
+
+<div class="columns">
+<div>
+  <section class="card">
+    <h2>Next step</h2>
+    {{if .HasDraft}}<p><a class="button primary" href="/jobs/{{$job.ID}}/draft">Review documents</a></p>{{end}}
+    {{if eq $job.Status "approved"}}<p>Your documents are ready. Open the original post, apply there, then come back and mark the job as applied.</p>{{end}}
+    <div class="bar">
+      {{if .CanDraft}}<form method="post" action="/jobs/{{$job.ID}}/draft"><button {{if not .HasDraft}}class="primary"{{end}} {{if .Task.Running}}disabled{{end}}>{{if .HasDraft}}Draft a new version{{else}}Draft documents with Claude{{end}}</button></form>{{end}}
+      {{range .Actions}}
+      <form method="post" action="/jobs/{{$job.ID}}/status"><input type="hidden" name="to" value="{{.}}"><button>{{action $job.Status .}}</button></form>
+      {{end}}
+    </div>
+    {{if .CanSkip}}
+    <form class="bar" method="post" action="/jobs/{{$job.ID}}/status">
+      <input type="hidden" name="to" value="skipped">
+      <select name="detail" aria-label="Reason for skipping">{{range .SkipReasons}}<option>{{.}}</option>{{end}}</select>
+      <button>Skip this job</button>
+    </form>
+    {{end}}
+  </section>
+
+  <section class="card">
+    <h2>How well it fits</h2>
+    {{with $job.Score}}
+    <p>{{.Summary}}</p>
+    {{if .Matches}}<h3>What you bring</h3><ul>{{range .Matches}}<li><b>{{.Requirement}}</b>: {{.Evidence}}</li>{{end}}</ul>{{end}}
+    {{if .Gaps}}<h3>Gaps</h3><ul>{{range .Gaps}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    {{if .Concerns}}<h3>Concerns</h3><ul>{{range .Concerns}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    {{else}}<p>Claude has not read this job yet.</p>{{end}}
+    <form method="post" action="/jobs/{{$job.ID}}/score"><button {{if .Task.Running}}disabled{{end}}>{{if $job.Score}}Score again{{else}}Score this job{{end}}</button></form>
+  </section>
+
+  <section class="card">
+    <h2>Description</h2>
+    <div class="text">{{$job.Description}}</div>
+  </section>
+</div>
+
+<aside>
+  <section class="card">
+    <h2>Your notes</h2>
+    <form class="stack" method="post" action="/jobs/{{$job.ID}}/tracking">
+      <label>Follow up on <input type="date" name="follow_up" value="{{$job.FollowUp}}"></label>
+      <label>Contact <input name="contact" value="{{$job.Contact}}" placeholder="Recruiter name or email"></label>
+      <label>Notes <textarea name="notes" rows="5">{{$job.Notes}}</textarea></label>
+      <button>Save notes</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>History</h2>
+    <ul class="history">
+      {{range .Events}}<li><b>{{.Status}}</b>{{with .Detail}}: {{.}}{{end}}<br><span class="meta">{{dateTime .At}}</span></li>{{end}}
+      <li><b>found</b><br><span class="meta">{{dateTime $job.FirstSeenAt}}</span></li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Delete</h2>
+    <p class="meta">Removes this job with its documents and notes. Job sources can add it again, so skip a job if you only want to hide it.</p>
+    <form class="stack" method="post" action="/jobs/{{$job.ID}}/delete">
+      <label class="check"><input type="checkbox" name="sure" value="yes" required> I am sure</label>
+      <button class="danger">Delete this job</button>
+    </form>
+  </section>
+</aside>
+</div>
+{{template "foot"}}
