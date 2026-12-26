@@ -45,3 +45,8 @@ func DefaultPaths() (Paths, error) {
 func (p Paths) ConfigFile() string {
 	return filepath.Join(p.ConfigDir, "config.json")
 }
+
+// DatabaseFile returns the location of the database.
+func (p Paths) DatabaseFile() string {
+	return filepath.Join(p.DataDir, "hiregopher.db")
+}

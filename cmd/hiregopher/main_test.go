@@ -11,7 +11,7 @@ import (
 func runCommand(t *testing.T, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	var out, logs bytes.Buffer
-	err = run(args, &out, &logs)
+	err = run(t.Context(), args, &out, &logs)
 	return out.String(), logs.String(), err
 }
 
@@ -30,7 +30,7 @@ func TestInitThenCheck(t *testing.T) {
 		}
 	}
 	out, logs, err := runCommand(t, "check")
-	if err != nil || out != "Settings are valid.\n" || logs != "" {
+	if err != nil || out != "Settings are valid.\nDatabase is ready. Jobs saved: 0\n" || logs != "" {
 		t.Fatalf("check = %q, logs %q, error %v", out, logs, err)
 	}
 }
@@ -38,10 +38,11 @@ func TestInitThenCheck(t *testing.T) {
 func TestLogsDoNotContainSettings(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", root)
-	dir := filepath.Join(root, "hiregopher")
-	if err := os.Mkdir(dir, 0o700); err != nil {
+	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "data"))
+	if _, _, err := runCommand(t, "init"); err != nil {
 		t.Fatal(err)
 	}
+	dir := filepath.Join(root, "hiregopher")
 	settings := `{"log_level":"DEBUG","search":{"country":"Exampleland"}}`
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
