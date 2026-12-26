@@ -7,14 +7,14 @@ and must survive a restart. Always show the source name and link to the original
 |---|---|---|---|---|
 | [Remotive](https://remotive.com/api-documentation) | Public JSON API | Credit and link back; do not repost to other job sites; about 4 requests a day at most | Every 6 hours | 1 |
 | [RemoteOK](https://remoteok.com/api) | Public JSON API | Credit and link back with a normal followed link; do not use its logo | Every 6 hours | 1 |
-| We Work Remotely | Public RSS feed | Feed suggests a 60-minute refresh; full terms to be checked | Every 6 hours | 1 |
+| We Work Remotely | Public RSS feed | Anyone may use the [feed](https://weworkremotely.com/remote-job-rss-feed); credit links to We Work Remotely | Every 6 hours | 1 |
 | Greenhouse | Public company boards | To be checked | Every 12 hours per company | 6 |
 | Lever | Public company boards | To be checked | Every 12 hours per company | 6 |
 | Ashby | Public company boards | To be checked | Every 12 hours per company | 6 |
 | LinkedIn alerts | The user's own mailbox | Read emails only; never open LinkedIn pages automatically | Set in experiment E1 | 4B |
 
-The Remotive and RemoteOK rules come from notices in their API responses, seen on
-2026-12-26. The limits of 6 and 12 hours are our own choices.
+The Remotive and RemoteOK rules come from notices in their API responses, and the We
+Work Remotely rule from its feed page, all seen on 2026-12-26. The limits of 6 and 12 hours are our own choices.
 
 ## Checklist for a new source
 

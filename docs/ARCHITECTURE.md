@@ -71,7 +71,8 @@ Folders are readable only by the user (`0700`), as are private files (`0600`).
 - Each source runs separately, so one failure does not stop the others.
 - Database changes use transactions, so a crash cannot leave half-saved work.
 - Interrupted work is marked as failed at the next start and can be run again safely.
-- Temporary network errors are retried a few times with increasing delays.
+- A failed source is tried again on a later run, within its request limit. If the server
+  was never reached, it can be tried again at once.
 - Publishing is never retried automatically when the result is unknown. The user checks first.
 
 ## Key decisions

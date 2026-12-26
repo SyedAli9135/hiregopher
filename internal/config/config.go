@@ -10,6 +10,8 @@ import (
 	"log/slog"
 	"os"
 	"time"
+
+	"github.com/SyedAli9135/hiregopher/internal/job"
 )
 
 const (
@@ -20,24 +22,14 @@ const (
 // Config contains all user settings.
 type Config struct {
 	LogLevel slog.Level `json:"log_level"`
-	Search   Search     `json:"search"`
-}
-
-// Search describes the jobs the user wants. Empty values mean "no preference".
-type Search struct {
-	Roles           []string `json:"roles"`
-	YearsExperience int      `json:"years_experience"`
-	Country         string   `json:"country"`
-	TimeZone        string   `json:"time_zone"`
-	MinSalaryUSD    int      `json:"min_salary_usd"` // per year
-	ExcludeKeywords []string `json:"exclude_keywords"`
+	Search   job.Search `json:"search"`
 }
 
 // Default returns the settings written by the init command.
 func Default() Config {
 	return Config{
 		LogLevel: slog.LevelInfo,
-		Search:   Search{Roles: []string{}, ExcludeKeywords: []string{}},
+		Search:   job.Search{Roles: []string{}, ExcludeKeywords: []string{}},
 	}
 }
 
@@ -52,6 +44,9 @@ func (c Config) Validate() error {
 	}
 	if _, err := time.LoadLocation(c.Search.TimeZone); err != nil {
 		errs = append(errs, errors.New("search.time_zone must be a name such as Europe/London"))
+	}
+	if c.Search.Country != "" && !job.KnownCountry(c.Search.Country) {
+		errs = append(errs, errors.New("search.country is not recognized; use the full English name, or leave it empty"))
 	}
 	return errors.Join(errs...)
 }

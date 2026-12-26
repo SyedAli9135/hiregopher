@@ -86,6 +86,7 @@ func TestLoad(t *testing.T) {
 		{"bad log level", `{"log_level":"LOUD"}`, "read settings"},
 		{"negative experience", `{"search":{"years_experience":-1}}`, "years_experience"},
 		{"negative salary", `{"search":{"min_salary_usd":-1}}`, "min_salary_usd"},
+		{"unknown country", `{"search":{"country":"Exampleland"}}`, "country"},
 		{"bad time zone", `{"search":{"time_zone":"Mars/Base"}}`, "time_zone"},
 	}
 	for _, tt := range tests {
