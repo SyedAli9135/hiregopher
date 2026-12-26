@@ -43,7 +43,7 @@ func TestLogsDoNotContainSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(root, "hiregopher")
-	settings := `{"log_level":"DEBUG","search":{"country":"Exampleland"}}`
+	settings := `{"log_level":"DEBUG","search":{"country":"Kenya"}}`
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestLogsDoNotContainSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(logs, "settings loaded") || strings.Contains(logs, "Exampleland") {
+	if !strings.Contains(logs, "settings loaded") || strings.Contains(logs, "Kenya") {
 		t.Errorf("unexpected logs: %s", logs)
 	}
 }
