@@ -20,7 +20,10 @@ func runFetch(ctx context.Context, stdout io.Writer) error {
 	defer a.DB.Close()
 
 	failed := 0
-	results := a.Fetch(ctx)
+	results, err := a.Fetch(ctx)
+	if err != nil {
+		return err
+	}
 	for _, r := range results {
 		switch {
 		case r.Err != nil:

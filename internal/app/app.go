@@ -28,7 +28,6 @@ const scoreWorkers = 3
 type App struct {
 	DB       *store.Store
 	Paths    config.Paths
-	Sources  []source.Source
 	NewAsker func(config.Config) ai.Asker
 }
 
@@ -49,7 +48,7 @@ func Open(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 	return &App{
-		DB: db, Paths: paths, Sources: source.All(),
+		DB: db, Paths: paths,
 		NewAsker: func(c config.Config) ai.Asker { return ai.Claude{Program: "claude", Model: c.AI.Model} },
 	}, nil
 }
@@ -60,9 +59,21 @@ func (a *App) Config() (config.Config, error) { return config.Load(a.Paths.Confi
 // Resume reads the master resume.
 func (a *App) Resume() (resume.Resume, error) { return resume.Load(a.Paths.ResumeFile()) }
 
-// Fetch gets new jobs from every source.
-func (a *App) Fetch(ctx context.Context) []source.Result {
-	return source.FetchAll(ctx, http.DefaultClient, a.DB, a.Sources)
+// Fetch gets new jobs from the job sites and from the companies in the settings.
+func (a *App) Fetch(ctx context.Context) ([]source.Result, error) {
+	cfg, err := a.Config()
+	if err != nil {
+		return nil, err
+	}
+	sources := source.Feeds()
+	for _, page := range cfg.Companies {
+		board, err := source.Board(page)
+		if err != nil {
+			return nil, err
+		}
+		sources = append(sources, board)
+	}
+	return source.FetchAll(ctx, http.DefaultClient, a.DB, sources), nil
 }
 
 // Ranked is a job with its score, which is nil until Claude has read the job.
@@ -87,7 +98,7 @@ func (a *App) NewJobs(ctx context.Context) ([]Ranked, job.Selection, error) {
 }
 
 // Rank adds scores and sorts the best first. Jobs without a score keep their
-// order and come last.
+// order and come before poor matches, because they may still be good.
 func (a *App) Rank(ctx context.Context, jobs []job.Job) ([]Ranked, error) {
 	scores, err := a.DB.Scores(ctx)
 	if err != nil {
@@ -101,10 +112,14 @@ func (a *App) Rank(ctx context.Context, jobs []job.Job) ([]Ranked, error) {
 		}
 	}
 	value := func(r Ranked) int {
-		if r.Score == nil {
-			return -1
+		switch {
+		case r.Score == nil:
+			return 0
+		case r.Score.Verdict() == "poor":
+			return r.Score.Value - 100
+		default:
+			return r.Score.Value
 		}
-		return r.Score.Value
 	}
 	slices.SortStableFunc(ranked, func(a, b Ranked) int { return cmp.Compare(value(b), value(a)) })
 	return ranked, nil

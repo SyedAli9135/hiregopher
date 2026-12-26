@@ -41,11 +41,12 @@ var aliases = map[string]string{
 	"uk": "united kingdom", "great britain": "united kingdom", "england": "united kingdom", "scotland": "united kingdom",
 	"uae": "united arab emirates", "czechia": "czech republic", "korea": "south korea", "türkiye": "turkey",
 	"european union": "eu", "latin america": "latam", "south america": "latam", "western asia": "middle east",
-	"asia pacific": "apac", "asia-pacific": "apac",
+	"asia pacific": "apac", "amer": "americas", "na": "north america", "can": "canada", "mex": "mexico",
+	"ksa": "saudi arabia", "the netherlands": "netherlands", "republic of ireland": "ireland", "asia-pacific": "apac",
 }
 
 func placeName(s string) string {
-	s = strings.TrimSpace(strings.ToLower(s))
+	s = strings.Trim(strings.ToLower(s), " -:")
 	if full, ok := aliases[s]; ok {
 		return full
 	}
@@ -81,9 +82,13 @@ func KnownCountry(country string) bool {
 	return false
 }
 
+// KnownPlace reports whether region filtering understands a place, which can be
+// a country or an area such as EMEA.
+func KnownPlace(place string) bool { return countriesIn(placeName(place)) != nil }
+
 var (
 	placeSeparator = regexp.MustCompile(`[,;/|()]|\s+(?:and|or|&)\s+`)
-	placeNoise     = regexp.MustCompile(`(?i)\b(?:only|remote|timezones?|time zones?)\b|\s-\s|-\s*$|^\s*-`)
+	placeNoise     = regexp.MustCompile(`(?i)\b(?:only|in|remote|home[ -]based|timezones?|time zones?)\b|\s-\s|-\s*$|^\s*-`)
 )
 
 // closedTo reports whether a job's location clearly excludes the country. Any

@@ -139,3 +139,31 @@ func TestDraftStatus(t *testing.T) {
 		t.Errorf("EditDraft() error = %v", err)
 	}
 }
+
+func TestRank(t *testing.T) {
+	jobs := []job.Job{testJob("poor", "A"), testJob("unscored", "B"), testJob("possible", "C"), testJob("strong", "D")}
+	a, _ := testApp(t, `{}`, jobs...)
+	stored, err := a.DB.ListJobs(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]int{"poor": 44, "possible": 45, "strong": 90}
+	for _, j := range stored {
+		if v, ok := values[j.ExternalID]; ok {
+			if err := a.DB.SaveScore(t.Context(), j.ID, job.Score{Value: v}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	ranked, err := a.Rank(t.Context(), stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range ranked {
+		got = append(got, r.ExternalID)
+	}
+	if want := "strong possible unscored poor"; strings.Join(got, " ") != want {
+		t.Errorf("order = %v, want %s", got, want)
+	}
+}

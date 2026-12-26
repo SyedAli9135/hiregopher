@@ -18,6 +18,7 @@ import (
 const (
 	requestTimeout  = 30 * time.Second
 	maxResponseSize = 20 << 20 // 20 MiB
+	maxAtOnce       = 4        // requests at the same time
 	userAgent       = "personal-job-reader/1.0"
 )
 
@@ -27,10 +28,14 @@ type Source struct {
 	URL      string        // address of the feed
 	Interval time.Duration // shortest time between requests
 	Parse    func([]byte) ([]job.Job, error)
+
+	// MayBeEmpty is set for sources that can have no remote jobs. For the
+	// others, an empty result means that something is wrong.
+	MayBeEmpty bool
 }
 
-// All returns every supported source.
-func All() []Source {
+// Feeds returns the job sites that list jobs from many companies.
+func Feeds() []Source {
 	return []Source{remotive, remoteOK, weWorkRemotely}
 }
 
@@ -51,13 +56,18 @@ type Result struct {
 	Err     error
 }
 
-// FetchAll fetches every source at the same time. Each has its own result, so
+// FetchAll fetches several sources at the same time. Each has its own result, so
 // one failure does not affect the others.
 func FetchAll(ctx context.Context, client *http.Client, db Store, sources []Source) []Result {
 	results := make([]Result, len(sources))
 	var wg sync.WaitGroup
+	slots := make(chan struct{}, maxAtOnce)
 	for i, s := range sources {
-		wg.Go(func() { results[i] = fetchOne(ctx, client, db, s) })
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			results[i] = fetchOne(ctx, client, db, s)
+		})
 	}
 	wg.Wait()
 	return results
@@ -99,6 +109,9 @@ func fetchOne(ctx context.Context, client *http.Client, db Store, s Source) Resu
 		valid = append(valid, j)
 	}
 	r.Found = len(valid)
+	if r.Found == 0 && s.MayBeEmpty && r.Invalid == 0 {
+		return r
+	}
 	if r.Found == 0 {
 		r.Err = errors.New("no usable jobs in the feed; its format may have changed")
 		return r

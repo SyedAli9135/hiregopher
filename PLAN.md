@@ -120,7 +120,7 @@ Details and limits are in [docs/LINKEDIN.md](docs/LINKEDIN.md). Each part ships 
 
 ### 6. Discovery
 
-- [ ] Greenhouse, Lever and Ashby company boards
+- [x] Greenhouse, Lever and Ashby company boards (built early, because the feeds had few suitable jobs)
 - [ ] Company watch list with suggestions from jobs already found
 - [ ] Related roles suggested from the master resume, approved by the user
 - [ ] Wildcard jobs outside the usual titles

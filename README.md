@@ -17,7 +17,8 @@ hiregopher serve                # open the dashboard at http://127.0.0.1:8787
 ```
 
 Set your target roles, years of experience, country and time zone in
-`~/.config/hiregopher/config.json`. Changes work without a restart. In the dashboard, choose
+`~/.config/hiregopher/config.json`. Add companies you like to
+`companies` by pasting their Greenhouse, Lever or Ashby careers page. Changes work without a restart. In the dashboard, choose
 **Get new jobs** and then **Score with Claude**. Run `hiregopher help` for the same actions in
 the terminal.
 
