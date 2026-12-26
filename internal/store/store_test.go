@@ -2,9 +2,11 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -135,25 +137,50 @@ func TestConcurrentUse(t *testing.T) {
 }
 
 func TestFailedMigrationChangesNothing(t *testing.T) {
-	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
-	files := fstest.MapFS{
-		"migrations/0000_first.sql": {Data: []byte("-- already applied")},
-		"migrations/0001_jobs.sql":  {Data: []byte("-- already applied")},
-		"migrations/0002_good.sql":  {Data: []byte("CREATE TABLE extra (id INTEGER);")},
-		"migrations/0003_bad.sql":   {Data: []byte("NOT SQL;")},
+	db, err := sql.Open("sqlite", dataSource(filepath.Join(t.TempDir(), "test.db")))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := migrate(t.Context(), s.db, files); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
+	defer db.Close()
+	files := fstest.MapFS{"migrations/0001_first.sql": {Data: []byte("CREATE TABLE first (id INTEGER);")}}
+	if err := migrate(t.Context(), db, files); err != nil {
+		t.Fatal(err)
+	}
+
+	files["migrations/0002_good.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE extra (id INTEGER);")}
+	files["migrations/0003_bad.sql"] = &fstest.MapFile{Data: []byte("NOT SQL;")}
+	if err := migrate(t.Context(), db, files); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
 		t.Fatalf("error = %v, want it to name the broken file", err)
 	}
 	var version, tables int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'extra'").Scan(&tables); err != nil {
+	if err := db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'extra'").Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if version != 2 || tables != 0 {
-		t.Errorf("version = %d, extra tables = %d; want 2 and 0", version, tables)
+	if version != 1 || tables != 0 {
+		t.Errorf("version = %d, extra tables = %d; want 1 and 0", version, tables)
+	}
+}
+
+func TestScoresAreReplaced(t *testing.T) {
+	s := openTest(t, filepath.Join(t.TempDir(), "test.db"))
+	if _, err := s.AddJobs(t.Context(), []job.Job{testJob("1")}); err != nil {
+		t.Fatal(err)
+	}
+	want := job.Score{Value: 60, Summary: "New", Gaps: []string{"Kubernetes"}, Model: "m", PromptVersion: "v2"}
+	for _, score := range []job.Score{{Value: 10, Summary: "Old"}, want} {
+		if err := s.SaveScore(t.Context(), 1, score); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.Scores(t.Context())
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[1], want) {
+		t.Errorf("Scores() = %+v, %v", got, err)
+	}
+	if err := s.SaveScore(t.Context(), 99, want); err == nil {
+		t.Error("saved a score for a job that does not exist")
 	}
 }
 

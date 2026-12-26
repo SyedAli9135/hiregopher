@@ -87,6 +87,8 @@ func TestLoad(t *testing.T) {
 		{"negative experience", `{"search":{"years_experience":-1}}`, "years_experience"},
 		{"negative salary", `{"search":{"min_salary_usd":-1}}`, "min_salary_usd"},
 		{"unknown country", `{"search":{"country":"Exampleland"}}`, "country"},
+		{"no usage limit", `{"ai":{"max_scores_per_run":0}}`, "max_scores_per_run"},
+		{"option as model", `{"ai":{"model":"--help"}}`, "ai.model"},
 		{"bad time zone", `{"search":{"time_zone":"Mars/Base"}}`, "time_zone"},
 	}
 	for _, tt := range tests {
