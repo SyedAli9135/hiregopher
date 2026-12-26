@@ -13,6 +13,7 @@ import (
 
 	"github.com/SyedAli9135/hiregopher/internal/app"
 	"github.com/SyedAli9135/hiregopher/internal/job"
+	"github.com/SyedAli9135/hiregopher/internal/source"
 	"github.com/SyedAli9135/hiregopher/internal/store"
 )
 
@@ -32,9 +33,12 @@ var tabs = []struct {
 
 var skipReasons = []string{"Not interesting", "Too senior", "Too junior", "Wrong skills", "Location or time zone", "Pay too low", "Looks suspicious"}
 
-func sourceName(source string) string {
+func sourceName(name string) string {
 	names := map[string]string{"remotive": "Remotive", "remoteok": "Remote OK", "weworkremotely": "We Work Remotely", job.SourceManual: "Added by you"}
-	return cmp.Or(names[source], source)
+	if board, _, ok := strings.Cut(name, ":"); ok { // a company's own careers page
+		return "Company page on " + cmp.Or(map[string]string{"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby"}[board], board)
+	}
+	return cmp.Or(names[name], name)
 }
 
 // actionName is the text on the button that moves a job to a status.
@@ -222,31 +226,51 @@ func (s *server) addJob(w http.ResponseWriter, r *http.Request) error {
 
 func (s *server) fetch(w http.ResponseWriter, r *http.Request) error {
 	err := s.tasks.start("Looking for new jobs…", "/", func(ctx context.Context, _ func(string)) (string, error) {
-		var parts []string
-		failed := 0
-		results := s.app.Fetch(ctx)
+		results, err := s.app.Fetch(ctx)
+		if err != nil {
+			return "", err
+		}
 		for _, r := range results {
-			switch {
-			case r.Err != nil:
-				failed++
+			if r.Err != nil {
 				s.log.Warn("source failed", "source", r.Source, "error", r.Err)
-				parts = append(parts, sourceName(r.Source)+" failed")
-			case !r.WaitTil.IsZero():
-				parts = append(parts, sourceName(r.Source)+" can be checked again after "+r.WaitTil.Local().Format("Mon 15:04"))
-			default:
-				parts = append(parts, fmt.Sprintf("%s has %d new", sourceName(r.Source), r.Added))
 			}
 		}
-		message := strings.Join(parts, " · ")
-		if failed == len(results) {
-			return "", errors.New(message)
-		}
-		return message, nil
+		return fetchMessage(results)
 	})
 	if err != nil {
 		return err
 	}
 	return redirect(w, r, "/progress")
+}
+
+// fetchMessage sums up the results, because there can be dozens of sources.
+func fetchMessage(results []source.Result) (string, error) {
+	added, waiting := 0, 0
+	var next time.Time
+	var failed []string
+	for _, r := range results {
+		added += r.Added
+		if r.Err != nil {
+			failed = append(failed, r.Source)
+		}
+		if !r.WaitTil.IsZero() {
+			waiting++
+			if next.IsZero() || r.WaitTil.Before(next) {
+				next = r.WaitTil
+			}
+		}
+	}
+	message := fmt.Sprintf("Found %d new jobs.", added)
+	if waiting > 0 {
+		message += fmt.Sprintf(" %d sources were checked recently. The next one is ready after %s.", waiting, next.Local().Format("Mon 15:04"))
+	}
+	if len(failed) > 0 {
+		message += " These sources failed: " + strings.Join(failed, ", ") + "."
+	}
+	if len(failed) == len(results) {
+		return "", errors.New(message)
+	}
+	return message, nil
 }
 
 func (s *server) scoreNew(w http.ResponseWriter, r *http.Request) error {

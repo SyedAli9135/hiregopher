@@ -93,9 +93,9 @@ func TestFetchAll(t *testing.T) {
 	defer server.Close()
 
 	sources := []Source{
-		{"good", server.URL + "/good", time.Hour, parseRemotive},
-		{"missing", server.URL + "/missing", time.Hour, parseRemotive},
-		{"empty", server.URL + "/empty", time.Hour, parseRemotive},
+		{Name: "good", URL: server.URL + "/good", Interval: time.Hour, Parse: parseRemotive},
+		{Name: "missing", URL: server.URL + "/missing", Interval: time.Hour, Parse: parseRemotive},
+		{Name: "empty", URL: server.URL + "/empty", Interval: time.Hour, Parse: parseRemotive},
 	}
 	db := openStore(t)
 	r := FetchAll(t.Context(), server.Client(), db, sources)
@@ -118,7 +118,7 @@ func TestFetchAll(t *testing.T) {
 
 func TestOfflineFetchCanBeRetried(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
-	s := Source{"offline", server.URL, time.Hour, parseRemotive}
+	s := Source{Name: "offline", URL: server.URL, Interval: time.Hour, Parse: parseRemotive}
 	server.Close() // nothing listens here any more
 
 	db := openStore(t)

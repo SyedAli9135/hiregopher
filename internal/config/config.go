@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/job"
+	"github.com/SyedAli9135/hiregopher/internal/source"
 )
 
 const (
@@ -25,7 +26,11 @@ type Config struct {
 	LogLevel slog.Level `json:"log_level"`
 	Port     int        `json:"port"` // where the dashboard is opened
 	Search   job.Search `json:"search"`
-	AI       AI         `json:"ai"`
+
+	// Companies are links to careers pages on Greenhouse, Lever or Ashby.
+	Companies []string `json:"companies"`
+
+	AI AI `json:"ai"`
 }
 
 // AI controls how Claude is used.
@@ -40,7 +45,27 @@ func Default() Config {
 		LogLevel: slog.LevelInfo,
 		Port:     8787,
 		Search:   job.Search{Roles: []string{}, ExcludeKeywords: []string{}},
-		AI:       AI{Model: "sonnet", MaxScoresPerRun: 25},
+		// A start for the user's own list. Each had remote engineering jobs open
+		// to several regions on 2026-12-26.
+		Companies: []string{
+			"https://job-boards.greenhouse.io/canonical",
+			"https://job-boards.greenhouse.io/consensys",
+			"https://job-boards.greenhouse.io/gitlab",
+			"https://job-boards.greenhouse.io/mozilla",
+			"https://job-boards.greenhouse.io/planetscale",
+			"https://job-boards.greenhouse.io/sourcegraph91",
+			"https://job-boards.greenhouse.io/twilio",
+			"https://job-boards.greenhouse.io/wikimedia",
+			"https://jobs.lever.co/offchainlabs",
+			"https://jobs.lever.co/smart-working-solutions",
+			"https://jobs.lever.co/xsolla",
+			"https://jobs.ashbyhq.com/buffer",
+			"https://jobs.ashbyhq.com/posthog",
+			"https://jobs.ashbyhq.com/railway",
+			"https://jobs.ashbyhq.com/supabase",
+			"https://jobs.ashbyhq.com/zapier",
+		},
+		AI: AI{Model: "sonnet", MaxScoresPerRun: 25},
 	}
 }
 
@@ -67,6 +92,11 @@ func (c Config) Validate() error {
 	}
 	if c.Search.Country != "" && !job.KnownCountry(c.Search.Country) {
 		errs = append(errs, errors.New("search.country is not recognized; use the full English name, or leave it empty"))
+	}
+	for _, page := range c.Companies {
+		if _, err := source.Board(page); err != nil {
+			errs = append(errs, fmt.Errorf("companies: %w", err))
+		}
 	}
 	return errors.Join(errs...)
 }
