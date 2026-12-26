@@ -1,0 +1,14 @@
+{{template "head" .}}
+<h1>Add a job</h1>
+<p>Use this for jobs you find yourself, for example on LinkedIn or a company website.</p>
+{{with .Problem}}<p class="notice bad">{{.}}</p>{{end}}
+<form class="card stack" method="post" action="/jobs">
+  <label>Link <input type="url" name="url" value="{{.Job.URL}}" required placeholder="https://"></label>
+  <label>Job title <input name="title" value="{{.Job.Title}}" required></label>
+  <label>Company <input name="company" value="{{.Job.Company}}"></label>
+  <label>Location <input name="location" value="{{.Job.Location}}" placeholder="Worldwide"></label>
+  <label>Salary <input name="salary" value="{{.Job.Salary}}"></label>
+  <label>Description <textarea name="description" rows="14" required>{{.Job.Description}}</textarea></label>
+  <button class="primary">Add job</button>
+</form>
+{{template "foot"}}

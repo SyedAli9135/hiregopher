@@ -45,6 +45,9 @@ func normalize(s string) string {
 // Mismatch explains why a job clearly does not suit the search. It returns ""
 // if the job should be kept.
 func (s Search) Mismatch(j Job) string {
+	if j.Source == SourceManual {
+		return "" // the user chose this job
+	}
 	title := normalize(j.Title)
 	for _, keyword := range s.ExcludeKeywords {
 		phrase := normalize(keyword)
@@ -61,6 +64,9 @@ func (s Search) Mismatch(j Job) string {
 // Relevance is a quick guess, from the title alone, used to decide which jobs
 // to look at first: 2 matches a role, 1 is related and 0 is unrelated.
 func (s Search) Relevance(j Job) int {
+	if j.Source == SourceManual {
+		return 2
+	}
 	if len(s.Roles) == 0 {
 		return 1
 	}

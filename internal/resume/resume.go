@@ -157,3 +157,17 @@ func Save(path string, r Resume) (backup string, err error) {
 	}
 	return backup, nil
 }
+
+// Delete removes the master resume and the older versions kept by Save.
+func Delete(path string) error {
+	files, err := filepath.Glob(strings.TrimSuffix(path, ".json") + "-*.json")
+	if err != nil {
+		return fmt.Errorf("find old resumes: %w", err)
+	}
+	for _, file := range append(files, path) {
+		if err := os.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("delete resume: %w", err)
+		}
+	}
+	return nil
+}

@@ -21,14 +21,15 @@ type Job struct {
 	PostedAt    time.Time // zero if the source does not say
 	Status      Status    // set by the database for new jobs
 	FirstSeenAt time.Time // set by the database
+
+	// Written by the user while applying.
+	Notes    string
+	Contact  string // for example the recruiter
+	FollowUp string // date such as 2026-01-31, or empty
 }
 
-// Status is a job's place in the application process.
-type Status string
-
-// StatusNew means the job was found but not looked at yet. The other statuses
-// are added with the features that use them.
-const StatusNew Status = "new"
+// SourceManual marks jobs that the user added by hand.
+const SourceManual = "manual"
 
 // Validate checks the fields every job needs. Job data comes from other
 // websites, so it is not trusted.

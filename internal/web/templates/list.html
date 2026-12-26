@@ -1,0 +1,50 @@
+{{template "head" .}}
+{{if .ResumeProblem}}<p class="notice bad">Claude needs your master resume before it can score jobs. {{.ResumeProblem}}</p>{{end}}
+{{if .Due}}
+<section class="notice">
+  <b>Time to follow up</b>
+  <ul>{{range .Due}}<li><a href="/jobs/{{.ID}}">{{.Title}}, {{.Company}}</a> (planned for {{.FollowUp}})</li>{{end}}</ul>
+</section>
+{{end}}
+
+<nav class="tabs" aria-label="Job groups">
+  {{range .Tabs}}<a href="/?tab={{.Key}}" {{if eq .Key $.Tab}}aria-current="page"{{end}}>{{.Name}} <span>{{index $.Counts .Key}}</span></a>{{end}}
+</nav>
+
+<div class="bar">
+  <form method="get" action="/" role="search">
+    <input type="hidden" name="tab" value="{{.Tab}}">
+    <input type="search" name="q" value="{{.Search}}" placeholder="Title, company or place" aria-label="Search jobs">
+    <button>Search</button>
+  </form>
+  {{if eq .Tab "new"}}
+  <form method="post" action="/fetch"><button {{if .Task.Running}}disabled{{end}}>Get new jobs</button></form>
+  <form method="post" action="/score"><button class="primary" {{if or .Task.Running .ResumeProblem}}disabled{{end}}>Score with Claude</button></form>
+  {{end}}
+</div>
+
+{{if .Jobs}}
+<ul class="jobs">
+  {{range .Jobs}}
+  <li>
+    {{template "score" .Score}}
+    <div>
+      <a class="title" href="/jobs/{{.ID}}">{{.Title}}</a>
+      <p class="meta">{{with .Company}}{{.}} · {{end}}{{with .Location}}{{.}} · {{end}}{{sourceName .Source}}{{if not .PostedAt.IsZero}} · {{date .PostedAt}}{{end}}</p>
+      {{with .Score}}<p>{{.Summary}}</p>{{end}}
+    </div>
+    {{if ne .Status "new"}}<span class="status">{{.Status}}</span>{{end}}
+  </li>
+  {{end}}
+</ul>
+<p class="meta">
+  {{.Total}} jobs{{if eq .Tab "new"}}, {{.Unscored}} without a score. Hidden: {{.Hidden.Mismatched}} that do not fit your settings and {{.Hidden.Duplicates}} duplicates.{{end}}
+</p>
+<nav class="pages" aria-label="Pages">
+  {{if gt .Page 0}}<a href="/?tab={{.Tab}}&amp;q={{.Search}}&amp;page={{add .Page -1}}">Previous</a>{{end}}
+  {{if .HasNext}}<a href="/?tab={{.Tab}}&amp;q={{.Search}}&amp;page={{add .Page 1}}">Next</a>{{end}}
+</nav>
+{{else}}
+<p class="empty">{{if .Search}}No jobs match your search.{{else if eq .Tab "new"}}No new jobs. Choose “Get new jobs” to look for some.{{else}}Nothing here yet.{{end}}</p>
+{{end}}
+{{template "foot"}}

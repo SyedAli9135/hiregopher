@@ -35,7 +35,7 @@ they are requirements, not yet tested guarantees.
 | Tokens | Until disconnected or expired | On disconnect |
 | Logs and run history | 30 days by default | Automatically |
 
-- The user can export everything in a readable format, or delete everything with one command.
+- The user can export everything in a readable format, or delete everything, from the dashboard.
 - Backups contain private data, so they use the same file permissions. They never include
   tokens. Deleting data does not change old backups, and the app must say so.
 - Text already sent to Claude or published on LinkedIn follows those services' own policies.

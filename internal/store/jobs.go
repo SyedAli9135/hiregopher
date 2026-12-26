@@ -65,7 +65,7 @@ func (s *Store) CountJobs(ctx context.Context) (int, error) {
 func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, posted_at, status, first_seen_at
+			salary, posted_at, status, first_seen_at, follow_up
 		FROM jobs ORDER BY first_seen_at DESC, id DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
@@ -78,7 +78,7 @@ func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 		var posted sql.NullInt64
 		var firstSeen int64
 		if err := rows.Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen); err != nil {
+			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen, &j.FollowUp); err != nil {
 			return nil, fmt.Errorf("read job: %w", err)
 		}
 		if posted.Valid {
@@ -100,9 +100,9 @@ func (s *Store) Job(ctx context.Context, id int64) (job.Job, error) {
 	var firstSeen int64
 	err := s.db.QueryRowContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, description, posted_at, status, first_seen_at
+			salary, description, posted_at, status, first_seen_at, notes, contact, follow_up
 		FROM jobs WHERE id = ?`, id).Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen)
+		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen, &j.Notes, &j.Contact, &j.FollowUp)
 	if errors.Is(err, sql.ErrNoRows) {
 		return job.Job{}, ErrNotFound
 	}
