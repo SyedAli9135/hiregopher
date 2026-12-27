@@ -13,7 +13,8 @@ type Search struct {
 	YearsExperience int      `json:"years_experience"`
 	Country         string   `json:"country"`
 	TimeZone        string   `json:"time_zone"`
-	MinSalaryUSD    int      `json:"min_salary_usd"` // per year
+	RelocateTo      []string `json:"relocate_to"`    // countries or areas, if the company helps
+	MinSalaryUSD    int      `json:"min_salary_usd"` // per year, for remote work
 	ExcludeKeywords []string `json:"exclude_keywords"`
 }
 
@@ -55,7 +56,10 @@ func (s Search) Mismatch(j Job) string {
 			return "title contains " + keyword
 		}
 	}
-	if closedTo(j.Location, s.Country) {
+	if (j.OnSite() || closedTo(j.Location, s.Country)) && !s.canRelocateFor(j) {
+		if j.OnSite() {
+			return "on-site"
+		}
 		return "not open to " + s.Country
 	}
 	return ""

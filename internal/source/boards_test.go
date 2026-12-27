@@ -87,3 +87,22 @@ func TestBoardWithoutRemoteJobsIsNotAnError(t *testing.T) {
 		t.Errorf("error = %v", r.Err)
 	}
 }
+
+func TestBoardsKeepOfficeJobsThatOfferRelocation(t *testing.T) {
+	const want = "On-site: Berlin, Germany"
+	for page, data := range map[string]string{
+		"https://job-boards.greenhouse.io/example": `{"jobs":[{"id":1,"title":"Go Developer","location":{"name":"Berlin, Germany"},"content":"&lt;p&gt;We offer visa sponsorship&lt;/p&gt;"}]}`,
+		"https://jobs.lever.co/example":            `[{"id":"a","text":"Go Developer","workplaceType":"hybrid","country":"DE","description":"<p>We offer visa sponsorship</p>","categories":{"location":"Berlin"}}]`,
+		"https://jobs.ashbyhq.com/example": `{"jobs":[{"id":"y","title":"Go Developer","isListed":true,"isRemote":true,"workplaceType":"Hybrid","location":"Berlin",
+			"address":{"postalAddress":{"addressCountry":"Germany"}},"descriptionHtml":"<p>We offer visa sponsorship</p>"}]}`,
+	} {
+		s, err := Board(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		jobs, err := s.Parse([]byte(data))
+		if err != nil || len(jobs) != 1 || jobs[0].Location != want || !jobs[0].OnSite() {
+			t.Errorf("%s: %+v, %v; want location %q", s.Name, jobs, err, want)
+		}
+	}
+}

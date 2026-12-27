@@ -48,6 +48,7 @@ HIREGOPHER_EVAL=sonnet go test ./internal/ai -run Evaluate -v
 | Date | Prompt | Model | Agreement | Serious mistakes |
 |---|---|---|---|---|
 | 2026-12-26 | `score-1` | `claude-sonnet-5-6` | 28 of 30 (93%) | 0 |
+| 2026-12-27 | `score-2` (relocation) | `claude-sonnet-5-6` | 33 of 34 (97%) | 0 |
 
 Results vary between runs, so repeat a close comparison before deciding. A private set
 based on the user's own choices can be kept outside the repository.

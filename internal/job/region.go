@@ -91,6 +91,17 @@ var (
 	placeNoise     = regexp.MustCompile(`(?i)\b(?:only|in|remote|home[ -]based|timezones?|time zones?)\b|\s-\s|-\s*$|^\s*-`)
 )
 
+// placesIn splits a location into the places it names.
+func placesIn(location string) []string {
+	var places []string
+	for _, part := range placeSeparator.Split(location, -1) {
+		if place := placeName(placeNoise.ReplaceAllString(part, " ")); place != "" {
+			places = append(places, place)
+		}
+	}
+	return places
+}
+
 // closedTo reports whether a job's location clearly excludes the country. Any
 // place it does not recognize, such as a city, gets the benefit of the doubt.
 func closedTo(location, country string) bool {
@@ -99,11 +110,7 @@ func closedTo(location, country string) bool {
 		return false
 	}
 	found := false
-	for _, part := range placeSeparator.Split(location, -1) {
-		place := placeName(placeNoise.ReplaceAllString(part, " "))
-		if place == "" {
-			continue
-		}
+	for _, place := range placesIn(location) {
 		countries := countriesIn(place)
 		if countries == nil || slices.Contains(countries, country) {
 			return false

@@ -44,7 +44,7 @@ func Default() Config {
 	return Config{
 		LogLevel: slog.LevelInfo,
 		Port:     8787,
-		Search:   job.Search{Roles: []string{}, ExcludeKeywords: []string{}},
+		Search:   job.Search{Roles: []string{}, RelocateTo: []string{}, ExcludeKeywords: []string{}},
 		// A start for the user's own list. Each had remote engineering jobs open
 		// to several regions on 2026-12-26.
 		Companies: []string{
@@ -92,6 +92,11 @@ func (c Config) Validate() error {
 	}
 	if c.Search.Country != "" && !job.KnownCountry(c.Search.Country) {
 		errs = append(errs, errors.New("search.country is not recognized; use the full English name, or leave it empty"))
+	}
+	for _, place := range c.Search.RelocateTo {
+		if !job.KnownPlace(place) {
+			errs = append(errs, fmt.Errorf("search.relocate_to: %q is not recognized; use a country or an area such as Europe", place))
+		}
 	}
 	for _, page := range c.Companies {
 		if _, err := source.Board(page); err != nil {

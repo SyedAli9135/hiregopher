@@ -12,7 +12,7 @@ import (
 
 const wantAgreement = 0.8 // the target in docs/QUALITY.md
 
-// TestEvaluateScoring compares the real Claude with 30 jobs labeled by hand. It
+// TestEvaluateScoring compares the real Claude with 34 jobs labeled by hand. It
 // uses your Claude allowance, so it only runs when asked:
 //
 //	HIREGOPHER_EVAL=sonnet go test ./internal/ai -run Evaluate -v
@@ -28,7 +28,10 @@ func TestEvaluateScoring(t *testing.T) {
 	var set struct {
 		Resume resume.Resume
 		Search job.Search
-		Jobs   []struct{ Want, Title, Location, Salary, Description string }
+		Jobs   []struct {
+			Want, Title, Location, Salary, Description string
+			RelocateTo                                 []string `json:"relocate_to"`
+		}
 	}
 	if err := json.Unmarshal(data, &set); err != nil {
 		t.Fatal(err)
@@ -43,7 +46,9 @@ func TestEvaluateScoring(t *testing.T) {
 			limit <- struct{}{}
 			defer func() { <-limit }()
 			j := job.Job{Title: c.Title, Company: "Example Ltd", Location: c.Location, Salary: c.Salary, Description: c.Description}
-			score, err := Score(t.Context(), Claude{Program: "claude", Model: model}, set.Resume, set.Search, j)
+			search := set.Search
+			search.RelocateTo = c.RelocateTo
+			score, err := Score(t.Context(), Claude{Program: "claude", Model: model}, set.Resume, search, j)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
