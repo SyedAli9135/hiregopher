@@ -12,6 +12,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/ai"
 	"github.com/SyedAli9135/hiregopher/internal/config"
@@ -92,7 +93,10 @@ func (a *App) NewJobs(ctx context.Context) ([]Ranked, job.Selection, error) {
 	if err != nil {
 		return nil, job.Selection{}, err
 	}
-	selected := cfg.Search.Select(slices.DeleteFunc(all, func(j job.Job) bool { return j.Status != job.StatusNew }))
+	oldest := time.Now().Add(-keepUnused)
+	selected := cfg.Search.Select(slices.DeleteFunc(all, func(j job.Job) bool {
+		return j.Status != job.StatusNew || (j.Source != job.SourceManual && j.FirstSeenAt.Before(oldest))
+	}))
 	ranked, err := a.Rank(ctx, selected.Jobs)
 	return ranked, selected, err
 }

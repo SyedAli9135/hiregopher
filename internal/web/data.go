@@ -14,8 +14,12 @@ import (
 // deleteWord must be typed before everything is deleted.
 const deleteWord = "DELETE"
 
-func (s *server) data(w http.ResponseWriter, _ *http.Request) error {
-	return s.render(w, http.StatusOK, "data.html", map[string]any{"Title": "Your data", "Paths": s.app.Paths, "Word": deleteWord})
+func (s *server) data(w http.ResponseWriter, r *http.Request) error {
+	runs, err := s.app.DB.Runs(r.Context())
+	if err != nil {
+		return err
+	}
+	return s.render(w, http.StatusOK, "data.html", map[string]any{"Title": "Your data", "Paths": s.app.Paths, "Word": deleteWord, "Runs": runs})
 }
 
 func (s *server) export(w http.ResponseWriter, r *http.Request) error {

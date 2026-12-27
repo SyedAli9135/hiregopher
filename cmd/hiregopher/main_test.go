@@ -69,3 +69,15 @@ func TestHelpAndBadInput(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceUnitEscapesPaths(t *testing.T) {
+	got := serviceUnit("/home/a b/100%/$x/hiregopher", "/bin:/home/a b/bin")
+	for _, want := range []string{`Environment="PATH=/bin:/home/a b/bin"`, `ExecStart="/home/a b/100%%/$$x/hiregopher" run`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("unit does not contain %s:\n%s", want, got)
+		}
+	}
+	if _, _, err := runCommand(t, "schedule", "maybe"); err == nil {
+		t.Error("an unknown choice was accepted")
+	}
+}

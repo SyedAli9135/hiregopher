@@ -108,13 +108,13 @@ Details and limits are in [docs/LINKEDIN.md](docs/LINKEDIN.md). Each part ships 
 
 ### 5. Automation
 
-- [ ] Scheduled fetching and scoring with usage limits
+- [x] Scheduled fetching and scoring with usage limits
 - [ ] Scheduled checks for new alert emails
-- [ ] Linux user service
-- [ ] Follow-up reminders
-- [ ] Run history and clear error reporting
-- [ ] Database backup and restore, tested by restoring a real backup
-- [ ] Automatic cleanup following the data rules in [SECURITY.md](SECURITY.md)
+- [x] Linux user service
+- [x] Follow-up reminders
+- [x] Run history and clear error reporting
+- [x] Database backup and restore, tested by restoring a real backup
+- [x] Automatic cleanup following the data rules in [SECURITY.md](SECURITY.md)
 
 **Done when:** it runs unattended for a week and recovers after a restart.
 

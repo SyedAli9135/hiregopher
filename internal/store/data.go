@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/job"
 	"github.com/SyedAli9135/hiregopher/internal/resume"
@@ -76,6 +77,26 @@ func (s *Store) DeleteJob(ctx context.Context, id int64) error {
 	}
 	if n, err := result.RowsAffected(); err != nil || n == 0 {
 		return errors.Join(err, ErrNotFound)
+	}
+	return nil
+}
+
+// ForgetOldJobs deletes the description of jobs that were found before a time
+// and never used. The rest stays, so the same job is not added again.
+func (s *Store) ForgetOldJobs(ctx context.Context, before time.Time) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE jobs SET description = ''
+		WHERE status IN (?, ?) AND source != ? AND first_seen_at < ? AND description != ''`,
+		job.StatusNew, job.StatusSkipped, job.SourceManual, before.Unix())
+	if err != nil {
+		return fmt.Errorf("clean up old jobs: %w", err)
+	}
+	return nil
+}
+
+// CopyTo writes a complete copy of the database to a new file.
+func (s *Store) CopyTo(ctx context.Context, path string) error {
+	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+		return fmt.Errorf("copy the database: %w", err)
 	}
 	return nil
 }
