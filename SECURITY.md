@@ -29,7 +29,7 @@ they are requirements, not yet tested guarantees.
 |---|---|---|
 | Jobs never applied to | Full text for 90 days by default | By `hiregopher run`: text is deleted; the link stays to prevent duplicates |
 | Applications and drafts | Until the user deletes them | With the job |
-| Recruiter contacts and messages | Until the user deletes them | Individually, or with everything |
+| Recruiter contacts and drafted messages | Until the user deletes them; received messages are not stored | Individually, or with everything |
 | Alert emails | Not stored; only the job details are kept | Not applicable |
 | LinkedIn export | Only the imported fields | When the user deletes the profile |
 | Tokens | Until disconnected or expired | On disconnect |

@@ -24,6 +24,10 @@ only if the post offers help with a visa or moving. In the dashboard, choose
 **Get new jobs** and then **Score with Claude**. Run `hiregopher help` for the same actions in
 the terminal.
 
+To improve your LinkedIn profile, save it as PDF (**More**, then **Save to PDF**) or download your
+data export, and run `hiregopher linkedin <file>`. The suggestions are on the LinkedIn page of the
+dashboard. HireGopher never signs in to LinkedIn or changes anything there.
+
 To do the daily work automatically every morning on Linux, run `hiregopher schedule on`. It uses
 your Claude plan, up to `max_scores_per_run` jobs a day. `hiregopher backup` saves a copy of your
 data, and `hiregopher restore <file>` brings it back.

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"os"
 	"time"
 
+	"github.com/SyedAli9135/hiregopher/internal/linkedin"
 	"github.com/SyedAli9135/hiregopher/internal/resume"
 	"github.com/SyedAli9135/hiregopher/internal/store"
 )
@@ -26,6 +28,7 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) error {
 	content := struct {
 		ExportedAt time.Time
 		Resume     *resume.Resume
+		LinkedIn   *linkedin.Profile
 		Jobs       []store.ExportedJob
 	}{ExportedAt: time.Now()}
 
@@ -33,6 +36,12 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) error {
 	if err == nil {
 		content.Resume = &master
 	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	profile, err := linkedin.Load(s.app.Paths.LinkedInFile())
+	if err == nil {
+		content.LinkedIn = &profile
+	} else if !errors.Is(err, linkedin.ErrNoProfile) {
 		return err
 	}
 	if content.Jobs, err = s.app.DB.Export(r.Context()); err != nil {
@@ -74,6 +83,9 @@ func (s *server) deleteEverything(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	if err := resume.Delete(s.app.Paths.ResumeFile()); err != nil {
+		return err
+	}
+	if err := os.Remove(s.app.Paths.LinkedInFile()); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return redirect(w, r, "/")

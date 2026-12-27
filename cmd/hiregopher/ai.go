@@ -10,6 +10,7 @@ import (
 	"github.com/SyedAli9135/hiregopher/internal/ai"
 	"github.com/SyedAli9135/hiregopher/internal/app"
 	"github.com/SyedAli9135/hiregopher/internal/job"
+	"github.com/SyedAli9135/hiregopher/internal/linkedin"
 	"github.com/SyedAli9135/hiregopher/internal/resume"
 )
 
@@ -132,4 +133,25 @@ func printBullets(stdout io.Writer, s resume.Section) {
 	for _, b := range s.Bullets {
 		fmt.Fprintf(stdout, "  - %s\n", b.Text)
 	}
+}
+
+func runLinkedIn(ctx context.Context, stdout io.Writer, file string) error {
+	a, err := app.Open(ctx)
+	if err != nil {
+		return err
+	}
+	defer a.DB.Close()
+	p, err := linkedin.ReadFile(ctx, file)
+	if err != nil {
+		return err
+	}
+	if err := linkedin.Save(a.Paths.LinkedInFile(), p); err != nil {
+		return err
+	}
+	fmt.Fprintln(stdout, "Imported your LinkedIn profile. Claude is comparing it with your resume.")
+	if err := a.ReviewLinkedIn(ctx); err != nil {
+		return err
+	}
+	fmt.Fprintln(stdout, "Your suggestions are ready. Run \"hiregopher serve\" and open LinkedIn in the menu.")
+	return nil
 }

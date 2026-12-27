@@ -32,6 +32,8 @@ Commands:
   score   Ask Claude how well the best jobs match your resume
   draft <ID>
           Prepare a tailored resume and cover letter for one job
+  linkedin <file>
+          Import your LinkedIn profile from its PDF or data export
   serve   Open the dashboard on this computer
   run     Do the daily work: get new jobs, score them and clean up
   schedule on|off
@@ -65,11 +67,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runResume(ctx, stdout, args[1])
 	case args[0] == "draft" && len(args) == 2:
 		return runDraft(ctx, stdout, args[1])
+	case args[0] == "linkedin" && len(args) == 2:
+		return runLinkedIn(ctx, stdout, args[1])
 	case args[0] == "schedule" && len(args) == 2:
 		return runSchedule(ctx, stdout, args[1])
 	case args[0] == "restore" && len(args) == 2:
 		return runRestore(ctx, stdout, args[1])
-	case slices.Contains([]string{"resume", "draft", "schedule", "restore"}, args[0]):
+	case slices.Contains([]string{"resume", "draft", "linkedin", "schedule", "restore"}, args[0]):
 		return fmt.Errorf("%s needs one value; run \"hiregopher help\"", args[0])
 	}
 	if len(args) > 1 {

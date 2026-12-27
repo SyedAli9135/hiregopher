@@ -14,9 +14,10 @@ import (
 // ExportedJob is everything stored about one job.
 type ExportedJob struct {
 	job.Job
-	Score   *job.Score
-	History []Event
-	Drafts  []resume.Draft // oldest first
+	Score    *job.Score
+	History  []Event
+	Drafts   []resume.Draft // oldest first
+	Messages []Message
 }
 
 // Export returns every job with its score, history and documents.
@@ -42,6 +43,9 @@ func (s *Store) Export(ctx context.Context) ([]ExportedJob, error) {
 			return nil, err
 		}
 		if e.Drafts, err = s.drafts(ctx, j.ID); err != nil {
+			return nil, err
+		}
+		if e.Messages, err = s.Messages(ctx, j.ID); err != nil {
 			return nil, err
 		}
 	}

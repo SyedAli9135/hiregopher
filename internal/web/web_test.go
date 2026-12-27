@@ -19,6 +19,7 @@ import (
 	"github.com/SyedAli9135/hiregopher/internal/app"
 	"github.com/SyedAli9135/hiregopher/internal/config"
 	"github.com/SyedAli9135/hiregopher/internal/job"
+	"github.com/SyedAli9135/hiregopher/internal/linkedin"
 	"github.com/SyedAli9135/hiregopher/internal/resume"
 	"github.com/SyedAli9135/hiregopher/internal/store"
 )
@@ -32,6 +33,12 @@ func (fakeAsker) Ask(_ context.Context, r ai.Request, out any) (string, error) {
 	answer := `{"score":81,"summary":"Good fit"}`
 	if strings.Contains(r.Schema, "cover_letter") {
 		answer = testDraft
+	}
+	if strings.Contains(r.Schema, "headline") {
+		answer = `{"headline":"Go Developer","about":"I led a team at Google.","experience":[{"ref":"E1","text":"Wrote Go"},{"ref":"E9","text":"Invented"}],"skills":["Go","Rust"]}`
+	}
+	if strings.Contains(r.Schema, "warning") {
+		answer = `{"text":"Hi, <b>I write Go</b>.","warning":"Asks for money"}`
 	}
 	return "fake", json.Unmarshal([]byte(answer), out)
 }
@@ -318,5 +325,35 @@ func BenchmarkListWith10000Jobs(b *testing.B) {
 	c := newClient(b, jobs...)
 	for b.Loop() {
 		c.get("/")
+	}
+}
+
+func TestLinkedInReview(t *testing.T) {
+	c := newClient(t)
+	contains(t, c.get("/linkedin"), "Import your profile")
+	if err := linkedin.Save(c.s.app.Paths.LinkedInFile(), linkedin.Profile{Text: "<i>Current</i> profile"}); err != nil {
+		t.Fatal(err)
+	}
+	c.post("/linkedin/review", nil, http.StatusSeeOther)
+	page := c.get("/linkedin")
+	contains(t, page, "Go Developer", "Developer, Example Ltd", "Check these claims", "Google", "&lt;i&gt;Current")
+	for _, invented := range []string{"Invented", "Rust"} { // not in the master resume
+		if strings.Contains(page, invented) {
+			t.Errorf("page shows %q", invented)
+		}
+	}
+	c.post("/data/delete", url.Values{"word": {deleteWord}}, http.StatusSeeOther)
+	contains(t, c.get("/linkedin"), "Import your profile")
+}
+
+func TestMessages(t *testing.T) {
+	c := newClient(t, testJob("1"))
+	c.post("/jobs/1/message", url.Values{"kind": {"reply"}}, http.StatusBadRequest) // nothing to answer
+	c.post("/jobs/1/message", url.Values{"kind": {"other"}}, http.StatusBadRequest)
+	c.post("/jobs/1/message", url.Values{"kind": {"reply"}, "received": {"Secret text"}}, http.StatusSeeOther)
+	page := c.get("/jobs/1")
+	contains(t, page, "Hi, &lt;b&gt;I write Go", "Asks for money")
+	if strings.Contains(page, "Secret text") {
+		t.Error("the received message was kept")
 	}
 }

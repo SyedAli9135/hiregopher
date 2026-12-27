@@ -95,6 +95,19 @@ func (d Draft) Check(r Resume, p Posting) []Warning {
 	return warnings
 }
 
+// CheckText does the same for any text about the user, such as a message.
+func (r Resume) CheckText(where, text string, p Posting) []Warning {
+	facts, jobNames := tokenSet(r.Text()+" "+r.Name), tokenSet(p.Company+" "+p.Title)
+	jobTerms := namesIn(p.Description)
+	var warnings []Warning
+	for _, sentence := range splitSentences(text) {
+		if words := unsupported(sentence, jobTerms, facts, jobNames); len(words) > 0 {
+			warnings = append(warnings, Warning{Where: where, Text: sentence, Words: words})
+		}
+	}
+	return warnings
+}
+
 // unsupported returns the words of a sentence that make a claim and are in
 // none of the allowed sets.
 func unsupported(sentence string, jobTerms map[string]bool, allowed ...map[string]bool) []string {

@@ -41,6 +41,21 @@
     <form method="post" action="/jobs/{{$job.ID}}/score"><button {{if .Task.Running}}disabled{{end}}>{{if $job.Score}}Score again{{else}}Score this job{{end}}</button></form>
   </section>
 
+  <section class="card" id="messages">
+    <h2>Messages</h2>
+    <p class="meta">Claude writes a draft. You read it, change it and send it yourself.</p>
+    <form class="stack" method="post" action="/jobs/{{$job.ID}}/message">
+      <label>Write <select name="kind"><option value="note">a note for a connection request</option><option value="reply">a reply to a recruiter</option></select></label>
+      <label>Message you received (for a reply; it is not saved) <textarea name="received" rows="4"></textarea></label>
+      <button {{if .Task.Running}}disabled{{end}}>Write with Claude</button>
+    </form>
+    {{range .Messages}}
+    <h3>{{if eq .Kind "note"}}Connection note{{else}}Reply{{end}} <span class="meta">{{dateTime .CreatedAt}}</span></h3>
+    {{with .Warning}}<p class="notice bad">{{.}}</p>{{end}}
+    <div class="text">{{.Text}}</div>
+    {{end}}
+  </section>
+
   <section class="card">
     <h2>Description</h2>
     <div class="text">{{$job.Description}}</div>
