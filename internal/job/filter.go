@@ -13,7 +13,8 @@ type Search struct {
 	YearsExperience int      `json:"years_experience"`
 	Country         string   `json:"country"`
 	TimeZone        string   `json:"time_zone"`
-	MinSalaryUSD    int      `json:"min_salary_usd"` // per year
+	RelocateTo      []string `json:"relocate_to"`    // countries or areas, if the company helps
+	MinSalaryUSD    int      `json:"min_salary_usd"` // per year, for remote work
 	ExcludeKeywords []string `json:"exclude_keywords"`
 }
 
@@ -55,7 +56,10 @@ func (s Search) Mismatch(j Job) string {
 			return "title contains " + keyword
 		}
 	}
-	if closedTo(j.Location, s.Country) {
+	if (j.OnSite() || closedTo(j.Location, s.Country)) && !s.canRelocateFor(j) {
+		if j.OnSite() {
+			return "on-site"
+		}
 		return "not open to " + s.Country
 	}
 	return ""
@@ -119,8 +123,20 @@ func (s Search) Select(jobs []Job) Selection {
 		}
 		out.Jobs = append(out.Jobs, j)
 	}
-	slices.SortStableFunc(out.Jobs, func(a, b Job) int {
-		return cmp.Or(cmp.Compare(s.Relevance(b), s.Relevance(a)), b.PostedAt.Compare(a.PostedAt))
+	// Work this out once per job, because sorting compares each job many times.
+	type rated struct {
+		job       Job
+		relevance int
+	}
+	list := make([]rated, len(out.Jobs))
+	for i, j := range out.Jobs {
+		list[i] = rated{j, s.Relevance(j)}
+	}
+	slices.SortStableFunc(list, func(a, b rated) int {
+		return cmp.Or(cmp.Compare(b.relevance, a.relevance), b.job.PostedAt.Compare(a.job.PostedAt))
 	})
+	for i, r := range list {
+		out.Jobs[i] = r.job
+	}
 	return out
 }

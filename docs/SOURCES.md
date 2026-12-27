@@ -20,8 +20,8 @@ The limits of 6 and 12 hours are our own choices.
 ## Company boards
 
 `companies` in the settings file lists careers pages to follow. Paste a link such as
-`https://jobs.lever.co/example`. Only remote jobs are kept, and at most four requests run at the
-same time. Greenhouse has no field for remote work, so the location or title must say it.
+`https://jobs.lever.co/example`. Remote jobs are kept, and so are office jobs whose post
+offers help with a visa or moving. At most four requests run at the same time. Greenhouse has no field for remote work, so the location or title must say it.
 Greenhouse and Lever pages hosted in the EU region are not supported yet.
 
 ## Checklist for a new source

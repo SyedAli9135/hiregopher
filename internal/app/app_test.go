@@ -167,3 +167,14 @@ func TestRank(t *testing.T) {
 		t.Errorf("order = %v, want %s", got, want)
 	}
 }
+
+func TestNewJobsKeepsRelocationJobs(t *testing.T) {
+	helps, refuses := testJob("1", "Go Developer"), testJob("2", "Go Developer")
+	helps.Location, helps.Description = "On-site: Berlin, Germany", "We offer visa sponsorship."
+	refuses.Location, refuses.Description = "On-site: Berlin, Germany", "We cannot sponsor visas."
+	a, _ := testApp(t, `{"search":{"country":"Kenya","relocate_to":["Europe"]}}`, helps, refuses)
+	got, _, err := a.NewJobs(t.Context())
+	if err != nil || len(got) != 1 || got[0].ExternalID != "1" {
+		t.Errorf("NewJobs() = %+v, %v; want only the job that helps", got, err)
+	}
+}

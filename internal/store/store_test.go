@@ -226,3 +226,28 @@ func TestNewerDatabaseIsRejected(t *testing.T) {
 		t.Error("a database from a newer version should be rejected")
 	}
 }
+
+func TestRelocationIsFilledForOlderJobs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	s, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := job.Job{Source: "x", ExternalID: "1", Title: "Go Developer", URL: "https://example.com/1", Description: "We offer visa sponsorship."}
+	if _, err := s.AddJobs(t.Context(), []job.Job{j}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec("UPDATE jobs SET relocation = NULL"); err != nil { // as saved by an older version
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if s, err = Open(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if jobs, err := s.ListJobs(t.Context()); err != nil || len(jobs) != 1 || !jobs[0].Relocation {
+		t.Errorf("ListJobs() = %+v, %v; want relocation to be true", jobs, err)
+	}
+}

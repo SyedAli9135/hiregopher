@@ -23,7 +23,8 @@ var (
 )
 
 // Board returns the source for a company's careers page. It supports pages
-// hosted by Greenhouse, Lever and Ashby, which offer public job lists.
+// hosted by Greenhouse, Lever and Ashby, which offer public job lists. It keeps
+// remote jobs, and office jobs whose post offers help with a visa or moving.
 func Board(page string) (Source, error) {
 	u, err := url.Parse(strings.TrimSpace(page))
 	if err != nil || u.Scheme != "https" {
@@ -86,16 +87,21 @@ func parseGreenhouse(data []byte) ([]job.Job, error) {
 	}
 	var jobs []job.Job
 	for _, p := range board.Jobs {
+		// The HTML is escaped once more, as text inside HTML.
+		description := htmlToText(htmlToText(p.Content))
+		location := cleanLine(p.Location.Name)
 		// There is no field for remote work, so the words have to show it.
 		if !remoteText.MatchString(p.Location.Name + " " + p.Title) {
-			continue
+			if !job.OffersRelocation(description) {
+				continue
+			}
+			location = job.OnSiteLocation(location)
 		}
 		posted, _ := time.Parse(time.RFC3339, p.Published)
 		jobs = append(jobs, job.Job{
 			ExternalID: strconv.FormatInt(p.ID, 10), URL: p.URL, Title: cleanLine(p.Title),
-			Company: cleanLine(p.Company), Location: cleanLine(p.Location.Name),
-			// The HTML is escaped once more, as text inside HTML.
-			Description: htmlToText(htmlToText(p.Content)), PostedAt: posted.UTC(),
+			Company: cleanLine(p.Company), Location: location,
+			Description: description, PostedAt: posted.UTC(),
 		})
 	}
 	return jobs, nil
@@ -131,14 +137,16 @@ func parseLever(data []byte, company string) ([]job.Job, error) {
 	}
 	var jobs []job.Job
 	for _, p := range postings {
-		if p.Workplace != "remote" {
-			continue
-		}
 		parts := []string{htmlToText(p.Intro)}
 		for _, l := range p.Lists {
 			parts = append(parts, cleanLine(l.Heading), htmlToText(l.Content))
 		}
 		parts = append(parts, htmlToText(p.Additional))
+		description := joinLines(parts)
+		remote := p.Workplace == "remote"
+		if !remote && !job.OffersRelocation(description) {
+			continue
+		}
 		salary := ""
 		if p.Salary.Max > 0 {
 			salary = strings.TrimSpace(fmt.Sprintf("%s %.0f - %.0f %s", p.Salary.Currency, p.Salary.Min, p.Salary.Max,
@@ -150,8 +158,8 @@ func parseLever(data []byte, company string) ([]job.Job, error) {
 		}
 		jobs = append(jobs, job.Job{
 			ExternalID: p.ID, URL: p.URL, Title: cleanLine(p.Title), Company: company,
-			Location: remoteLocation(locations, []string{p.Country}), Salary: salary,
-			Description: joinLines(parts), PostedAt: time.UnixMilli(p.CreatedAt).UTC(),
+			Location: boardLocation(remote, locations, []string{p.Country}), Salary: salary,
+			Description: description, PostedAt: time.UnixMilli(p.CreatedAt).UTC(),
 		})
 	}
 	return jobs, nil
@@ -193,7 +201,9 @@ func parseAshby(data []byte, company string) ([]job.Job, error) {
 	var jobs []job.Job
 	for _, p := range board.Jobs {
 		// Hybrid jobs can be marked as remote too, but they need office days.
-		if !p.Listed || !p.Remote || (p.Workplace != "" && p.Workplace != "Remote") {
+		remote := p.Remote && (p.Workplace == "" || p.Workplace == "Remote")
+		description := htmlToText(p.Description)
+		if !p.Listed || (!remote && !job.OffersRelocation(description)) {
 			continue
 		}
 		locations, countries := []string{p.Location}, []string{p.Address.Postal.Country}
@@ -204,11 +214,31 @@ func parseAshby(data []byte, company string) ([]job.Job, error) {
 		posted, _ := time.Parse(time.RFC3339, p.Published)
 		jobs = append(jobs, job.Job{
 			ExternalID: p.ID, URL: p.URL, Title: cleanLine(p.Title), Company: company,
-			Location: remoteLocation(locations, countries), Salary: cleanLine(p.Compensation.Summary),
-			Description: htmlToText(p.Description), PostedAt: posted.UTC(),
+			Location: boardLocation(remote, locations, countries), Salary: cleanLine(p.Compensation.Summary),
+			Description: description, PostedAt: posted.UTC(),
 		})
 	}
 	return jobs, nil
+}
+
+// boardLocation describes where a remote job is open, or where the office is.
+func boardLocation(remote bool, locations, countries []string) string {
+	if remote {
+		return remoteLocation(locations, countries)
+	}
+	var places []string
+	for i, location := range locations {
+		place := cleanLine(location)
+		if i < len(countries) {
+			if country := countryName(countries[i]); country != "" && !strings.Contains(place, country) {
+				place = strings.TrimPrefix(place+", "+country, ", ")
+			}
+		}
+		if place != "" && !slices.Contains(places, place) {
+			places = append(places, place)
+		}
+	}
+	return job.OnSiteLocation(strings.Join(places, "; "))
 }
 
 // remoteLocation describes where a remote job is open. A bare city or office
