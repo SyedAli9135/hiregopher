@@ -51,6 +51,11 @@ func (p Paths) ResumeFile() string {
 	return filepath.Join(p.DataDir, "resume.json")
 }
 
+// LinkedInFile returns the location of the imported LinkedIn profile.
+func (p Paths) LinkedInFile() string {
+	return filepath.Join(p.DataDir, "linkedin.json")
+}
+
 // DatabaseFile returns the location of the database.
 func (p Paths) DatabaseFile() string {
 	return filepath.Join(p.DataDir, "hiregopher.db")

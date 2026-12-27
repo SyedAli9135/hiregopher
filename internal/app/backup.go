@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/SyedAli9135/hiregopher/internal/config"
+	"github.com/SyedAli9135/hiregopher/internal/linkedin"
 	"github.com/SyedAli9135/hiregopher/internal/resume"
 	"github.com/SyedAli9135/hiregopher/internal/store"
 )
@@ -24,6 +25,7 @@ const (
 	backupDatabase = "hiregopher.db"
 	backupResume   = "resume.json"
 	backupConfig   = "config.json"
+	backupLinkedIn = "linkedin.json"
 )
 
 // Backup saves the database, master resume and settings in one private file.
@@ -50,8 +52,10 @@ func (a *App) Backup(ctx context.Context) (path string, err error) {
 	}
 	z := zip.NewWriter(f)
 	err = errors.Join(addFile(z, backupDatabase, database), addFile(z, backupConfig, a.Paths.ConfigFile()))
-	if resumeErr := addFile(z, backupResume, a.Paths.ResumeFile()); !errors.Is(resumeErr, fs.ErrNotExist) {
-		err = errors.Join(err, resumeErr) // there may be no resume yet
+	for name, path := range map[string]string{backupResume: a.Paths.ResumeFile(), backupLinkedIn: a.Paths.LinkedInFile()} {
+		if addErr := addFile(z, name, path); !errors.Is(addErr, fs.ErrNotExist) {
+			err = errors.Join(err, addErr) // these may not exist yet
+		}
 	}
 	if err := errors.Join(err, z.Close(), f.Sync(), f.Close()); err != nil {
 		return "", fmt.Errorf("create backup: %w", err)
@@ -92,7 +96,8 @@ func Restore(ctx context.Context, paths config.Paths, file string) (previous str
 	defer os.RemoveAll(temp)
 
 	// Only known names are used, so a backup cannot write anywhere else.
-	targets := map[string]string{backupDatabase: paths.DatabaseFile(), backupResume: paths.ResumeFile(), backupConfig: paths.ConfigFile()}
+	targets := map[string]string{backupDatabase: paths.DatabaseFile(), backupResume: paths.ResumeFile(),
+		backupConfig: paths.ConfigFile(), backupLinkedIn: paths.LinkedInFile()}
 	found := map[string]string{}
 	for _, entry := range z.File {
 		if _, ok := targets[entry.Name]; !ok {
@@ -111,6 +116,11 @@ func Restore(ctx context.Context, paths config.Paths, file string) (previous str
 	}
 	if path := found[backupResume]; path != "" {
 		if _, err := resume.Load(path); err != nil {
+			return "", err
+		}
+	}
+	if path := found[backupLinkedIn]; path != "" {
+		if _, err := linkedin.Load(path); err != nil {
 			return "", err
 		}
 	}

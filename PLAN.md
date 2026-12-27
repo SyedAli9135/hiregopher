@@ -83,10 +83,10 @@ Details and limits are in [docs/LINKEDIN.md](docs/LINKEDIN.md). Each part ships 
 
 #### 4A. Profile and drafts (no API needed)
 
-- [ ] Import the user's LinkedIn data export
-- [ ] Profile review: headline, About, experience and skills, with before and after
-- [ ] Draft connection notes and recruiter replies for the user to send
-- [ ] Track recruiters and LinkedIn applications
+- [x] Import the user's LinkedIn data export
+- [x] Profile review: headline, About, experience and skills, with before and after
+- [x] Draft connection notes and recruiter replies for the user to send
+- [x] Track recruiters and LinkedIn applications
 
 **Done when:** a real export produces useful profile suggestions based only on real facts.
 

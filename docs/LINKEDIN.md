@@ -3,7 +3,7 @@
 | Area | HireGopher | User |
 |---|---|---|
 | Sign-in | Uses LinkedIn's official login | Approves access |
-| Profile data | Imports the official data export | Requests and downloads it |
+| Profile data | Imports the official data export or a profile saved as PDF | Requests and downloads it |
 | Profile improvements | Suggests headline, About, experience and skills | Pastes in chosen changes |
 | Job discovery | Reads alert emails and accepts pasted jobs | Creates alerts on LinkedIn |
 | Applications | Prepares documents and tracks progress | Submits on LinkedIn |

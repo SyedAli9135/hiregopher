@@ -1,0 +1,30 @@
+{{template "head" .}}
+<h1>LinkedIn</h1>
+{{if not .Profile}}
+<section class="card">
+  <h2>Import your profile</h2>
+  <p>HireGopher never signs in to LinkedIn. Download your profile yourself, in one of two ways:</p>
+  <ul>
+    <li>On your profile, choose <b>More</b>, then <b>Save to PDF</b>.</li>
+    <li>For more detail, open <b>Settings</b>, <b>Data privacy</b>, <b>Get a copy of your data</b>, and wait for the ZIP file.</li>
+  </ul>
+  <p>Then run <code>hiregopher linkedin &lt;file&gt;</code> in the terminal and reload this page.</p>
+</section>
+{{else}}
+<div class="bar">
+  <form method="post" action="/linkedin/review"><button class="primary" {{if .Task.Running}}disabled{{end}}>{{if .Profile.Review}}Review again{{else}}Review with Claude{{end}}</button></form>
+  <span class="meta">Profile imported {{dateTime .Profile.ImportedAt}}. Import it again after you change LinkedIn.</span>
+</div>
+{{with .Profile.Review}}
+<p>Copy what you like into LinkedIn yourself. Every line must be something you can explain in an interview.</p>
+{{if .Mismatches}}<section class="card"><h2>Differences from your resume</h2><ul>{{range .Mismatches}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{if $.Warnings}}<section class="card"><h2>Check these claims</h2><ul>{{range $.Warnings}}<li><mark>{{join .Words}}</mark>: {{.Text}}</li>{{end}}</ul></section>{{end}}
+<section class="card"><h2>Headline</h2><div class="text">{{.Headline}}</div></section>
+<section class="card"><h2>About</h2><div class="text">{{.About}}</div></section>
+<section class="card"><h2>Experience</h2>{{range $.Positions}}<h3>{{.Heading}}</h3><div class="text">{{.Text}}</div>{{end}}</section>
+{{if .Skills}}<section class="card"><h2>Skills to add</h2><p>{{join .Skills}}</p></section>{{end}}
+{{if .Tips}}<section class="card"><h2>Next steps</h2><ul>{{range .Tips}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{end}}
+<details class="card"><summary>Your current profile text</summary><div class="text">{{.Profile.Text}}</div></details>
+{{end}}
+{{template "foot"}}

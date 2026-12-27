@@ -150,6 +150,10 @@ func (s *server) job(w http.ResponseWriter, r *http.Request) error {
 		return draftErr
 	}
 
+	messages, err := s.app.DB.Messages(r.Context(), id)
+	if err != nil {
+		return err
+	}
 	var actions []job.Status
 	for _, next := range j.Status.Moves() {
 		// Drafting and skipping have their own forms.
@@ -160,7 +164,7 @@ func (s *server) job(w http.ResponseWriter, r *http.Request) error {
 	return s.render(w, http.StatusOK, "job.html", map[string]any{
 		"Title": j.Title, "Job": ranked[0], "Events": events, "HasDraft": draftErr == nil, "Actions": actions,
 		"CanDraft": j.Status == job.StatusDrafted || j.Status.CanMoveTo(job.StatusDrafted),
-		"CanSkip":  j.Status.CanMoveTo(job.StatusSkipped), "SkipReasons": skipReasons,
+		"CanSkip":  j.Status.CanMoveTo(job.StatusSkipped), "SkipReasons": skipReasons, "Messages": messages,
 	})
 }
 
