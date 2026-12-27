@@ -34,7 +34,7 @@ var tabs = []struct {
 var skipReasons = []string{"Not interesting", "Too senior", "Too junior", "Wrong skills", "Location or time zone", "Pay too low", "Looks suspicious"}
 
 func sourceName(name string) string {
-	names := map[string]string{"remotive": "Remotive", "remoteok": "Remote OK", "weworkremotely": "We Work Remotely", job.SourceManual: "Added by you"}
+	names := map[string]string{"remotive": "Remotive", "remoteok": "Remote OK", "weworkremotely": "We Work Remotely", job.SourceManual: "Added by you", job.SourceLinkedIn: "LinkedIn alert"}
 	if board, _, ok := strings.Cut(name, ":"); ok { // a company's own careers page
 		return "Company page on " + cmp.Or(map[string]string{"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby"}[board], board)
 	}
@@ -204,6 +204,21 @@ func (s *server) setTracking(w http.ResponseWriter, r *http.Request) error {
 	return redirect(w, r, jobPath(id))
 }
 
+func (s *server) setDescription(w http.ResponseWriter, r *http.Request) error {
+	id, err := jobID(r)
+	if err != nil {
+		return err
+	}
+	text := strings.TrimSpace(strings.ReplaceAll(r.PostFormValue("description"), "\r\n", "\n"))
+	if text == "" {
+		return userError{"Paste the description from the original post."}
+	}
+	if err := s.app.DB.SetDescription(r.Context(), id, text); err != nil {
+		return err
+	}
+	return redirect(w, r, jobPath(id))
+}
+
 func (s *server) newJob(w http.ResponseWriter, _ *http.Request) error {
 	return s.render(w, http.StatusOK, "new.html", map[string]any{"Title": "Add a job", "Job": job.Job{}})
 }
@@ -239,12 +254,29 @@ func (s *server) fetch(w http.ResponseWriter, r *http.Request) error {
 				s.log.Warn("source failed", "source", r.Source, "error", r.Err)
 			}
 		}
-		return fetchMessage(results)
+		alerts, alertErr := s.app.FetchAlerts(ctx)
+		message, err := fetchMessage(results)
+		if err != nil {
+			return "", err
+		}
+		return message + alertMessage(alerts, alertErr), nil
 	})
 	if err != nil {
 		return err
 	}
 	return redirect(w, r, "/progress")
+}
+
+func alertMessage(a app.Alerts, err error) string {
+	switch {
+	case err != nil:
+		return " Alert emails failed: " + err.Error() + "."
+	case len(a.Failed) > 0:
+		return fmt.Sprintf(" Alert emails: %d new jobs, but %d emails could not be read.", a.Added, len(a.Failed))
+	case a.Emails > 0:
+		return fmt.Sprintf(" Alert emails: %d new jobs.", a.Added)
+	}
+	return ""
 }
 
 // fetchMessage sums up the results, because there can be dozens of sources.

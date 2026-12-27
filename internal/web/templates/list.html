@@ -30,7 +30,7 @@
     {{template "score" .Score}}
     <div>
       <a class="title" href="/jobs/{{.ID}}">{{.Title}}</a>
-      <p class="meta">{{with .Company}}{{.}} · {{end}}{{with .Location}}{{.}} · {{end}}{{sourceName .Source}}{{if not .PostedAt.IsZero}} · {{date .PostedAt}}{{end}}</p>
+      <p class="meta">{{with .Company}}{{.}} · {{end}}{{with .Location}}{{.}} · {{end}}{{sourceName .Source}}{{if not .PostedAt.IsZero}} · {{date .PostedAt}}{{end}}{{if .NoText}} · <b>needs a description</b>{{end}}</p>
       {{with .Score}}<p>{{.Summary}}</p>{{end}}
     </div>
     {{if ne .Status "new"}}<span class="status">{{.Status}}</span>{{end}}

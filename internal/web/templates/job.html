@@ -16,7 +16,7 @@
     {{if .HasDraft}}<p><a class="button primary" href="/jobs/{{$job.ID}}/draft">Review documents</a></p>{{end}}
     {{if eq $job.Status "approved"}}<p>Your documents are ready. Open the original post, apply there, then come back and mark the job as applied.</p>{{end}}
     <div class="bar">
-      {{if .CanDraft}}<form method="post" action="/jobs/{{$job.ID}}/draft"><button {{if not .HasDraft}}class="primary"{{end}} {{if .Task.Running}}disabled{{end}}>{{if .HasDraft}}Draft a new version{{else}}Draft documents with Claude{{end}}</button></form>{{end}}
+      {{if and .CanDraft (not $job.NoText)}}<form method="post" action="/jobs/{{$job.ID}}/draft"><button {{if not .HasDraft}}class="primary"{{end}} {{if .Task.Running}}disabled{{end}}>{{if .HasDraft}}Draft a new version{{else}}Draft documents with Claude{{end}}</button></form>{{end}}
       {{range .Actions}}
       <form method="post" action="/jobs/{{$job.ID}}/status"><input type="hidden" name="to" value="{{.}}"><button>{{action $job.Status .}}</button></form>
       {{end}}
@@ -38,7 +38,7 @@
     {{if .Gaps}}<h3>Gaps</h3><ul>{{range .Gaps}}<li>{{.}}</li>{{end}}</ul>{{end}}
     {{if .Concerns}}<h3>Concerns</h3><ul>{{range .Concerns}}<li>{{.}}</li>{{end}}</ul>{{end}}
     {{else}}<p>Claude has not read this job yet.</p>{{end}}
-    <form method="post" action="/jobs/{{$job.ID}}/score"><button {{if .Task.Running}}disabled{{end}}>{{if $job.Score}}Score again{{else}}Score this job{{end}}</button></form>
+    <form method="post" action="/jobs/{{$job.ID}}/score"><button {{if or .Task.Running $job.NoText}}disabled{{end}}>{{if $job.Score}}Score again{{else}}Score this job{{end}}</button></form>
   </section>
 
   <section class="card" id="messages">
@@ -58,7 +58,13 @@
 
   <section class="card">
     <h2>Description</h2>
-    <div class="text">{{$job.Description}}</div>
+    {{if $job.NoText}}
+    <p>There is no description, so Claude cannot read this job yet. Open the original post and paste its text here.</p>
+    <form class="stack" method="post" action="/jobs/{{$job.ID}}/description">
+      <textarea name="description" rows="10" aria-label="Description" required></textarea>
+      <button class="primary">Save description</button>
+    </form>
+    {{else}}<div class="text">{{$job.Description}}</div>{{end}}
   </section>
 </div>
 

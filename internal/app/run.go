@@ -27,6 +27,14 @@ func (a *App) RunDaily(ctx context.Context) (added, scored int, err error) {
 	if err != nil {
 		problems = append(problems, err)
 	}
+	if alerts, err := a.FetchAlerts(ctx); err != nil {
+		problems = append(problems, fmt.Errorf("alert emails: %w", err))
+	} else {
+		added += alerts.Added
+		if len(alerts.Failed) > 0 {
+			problems = append(problems, fmt.Errorf("%d alert emails could not be read", len(alerts.Failed)))
+		}
+	}
 	var failed []string
 	for _, r := range results {
 		added += r.Added

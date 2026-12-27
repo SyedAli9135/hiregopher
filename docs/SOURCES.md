@@ -11,7 +11,7 @@ and must survive a restart. Always show the source name and link to the original
 | [Greenhouse](https://developers.greenhouse.io/job-board.html) | Public Job Board API | No login for reading; requests may be rate limited | Every 12 hours per company | 6 |
 | [Lever](https://github.com/lever/postings-api) | Public Postings API | Published jobs are public and may be collected by third parties | Every 12 hours per company | 6 |
 | [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) | Public Job Postings API | No login; offered for careers pages, with no limits stated | Every 12 hours per company | 6 |
-| LinkedIn alerts | The user's own mailbox | Read emails only; never open LinkedIn pages automatically | Set in experiment E1 | 4B |
+| LinkedIn alerts | The user's own mailbox | Read emails only; never open LinkedIn pages automatically | Once a day with `run`, or on request | 4B |
 
 The Remotive and RemoteOK rules come from notices in their API responses, and the We
 Work Remotely rule from its feed page, all seen on 2026-12-26. The board rules come from the linked documentation, read on the same day.

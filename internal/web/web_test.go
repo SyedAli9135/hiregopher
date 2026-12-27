@@ -357,3 +357,14 @@ func TestMessages(t *testing.T) {
 		t.Error("the received message was kept")
 	}
 }
+
+func TestJobWithoutDescription(t *testing.T) {
+	j := testJob("1")
+	j.Description = ""
+	c := newClient(t, j)
+	contains(t, c.get("/"), "needs a description")
+	contains(t, c.get("/jobs/1"), "paste its text here")
+	c.post("/jobs/1/description", url.Values{"description": {" "}}, http.StatusBadRequest)
+	c.post("/jobs/1/description", url.Values{"description": {"<b>Write Go</b>"}}, http.StatusSeeOther)
+	contains(t, c.get("/jobs/1"), "&lt;b&gt;Write Go")
+}

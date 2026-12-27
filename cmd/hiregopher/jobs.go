@@ -85,3 +85,38 @@ func shorten(s string, n int) string {
 	}
 	return s
 }
+
+func runAlerts(ctx context.Context, stdout io.Writer, files []string) error {
+	a, err := app.Open(ctx)
+	if err != nil {
+		return err
+	}
+	defer a.DB.Close()
+	var alerts app.Alerts
+	if len(files) == 1 {
+		alerts, err = a.ImportAlerts(ctx, files[0])
+	} else {
+		cfg, cfgErr := a.Config()
+		if cfgErr != nil {
+			return cfgErr
+		}
+		if cfg.Mail.User == "" {
+			return errors.New("no mailbox is set up; follow docs/LINKEDIN.md, or give an email saved as .eml")
+		}
+		alerts, err = a.FetchAlerts(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "Read %d emails and found %d new jobs.\n", alerts.Emails, alerts.Added)
+	if alerts.Ignored > 0 {
+		fmt.Fprintf(stdout, "Skipped %d emails that LinkedIn did not send.\n", alerts.Ignored)
+	}
+	for _, failure := range alerts.Failed {
+		fmt.Fprintf(stdout, "Could not read %v\n", failure)
+	}
+	if alerts.Added > 0 {
+		fmt.Fprintln(stdout, "Alert emails have no description. Open a job in the dashboard to paste it.")
+	}
+	return nil
+}

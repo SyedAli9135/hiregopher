@@ -57,7 +57,7 @@ func testApp(t *testing.T, settings string, jobs ...job.Job) (*App, *fakeAsker) 
 }
 
 func testJob(id, title string) job.Job {
-	return job.Job{Source: "x", ExternalID: id, Title: title, URL: "https://example.com/" + id}
+	return job.Job{Source: "x", ExternalID: id, Title: title, Description: "Write Go", URL: "https://example.com/" + id}
 }
 
 func TestScoreNew(t *testing.T) {

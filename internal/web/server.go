@@ -91,6 +91,7 @@ func (s *server) handler() http.Handler {
 	page("GET /jobs/{id}/letter", s.printLetter)
 	page("POST /jobs/{id}/delete", s.deleteJob)
 	page("POST /jobs/{id}/message", s.writeMessage)
+	page("POST /jobs/{id}/description", s.setDescription)
 	page("GET /linkedin", s.linkedIn)
 	page("POST /linkedin/review", s.reviewLinkedIn)
 	page("GET /data", s.data)
@@ -144,7 +145,7 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		status, message = http.StatusNotFound, "This page or job does not exist."
 	case errors.As(err, &user):
 		status = http.StatusBadRequest
-	case errors.Is(err, store.ErrNotAllowed), errors.Is(err, app.ErrAlreadyApplied):
+	case errors.Is(err, store.ErrNotAllowed), errors.Is(err, app.ErrAlreadyApplied), errors.Is(err, app.ErrNoText):
 		status = http.StatusConflict
 	default:
 		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)

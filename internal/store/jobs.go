@@ -65,7 +65,7 @@ func (s *Store) CountJobs(ctx context.Context) (int, error) {
 func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, posted_at, status, first_seen_at, follow_up, coalesce(relocation, 0)
+			salary, posted_at, status, first_seen_at, follow_up, coalesce(relocation, 0), description = ''
 		FROM jobs ORDER BY first_seen_at DESC, id DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
@@ -78,7 +78,7 @@ func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 		var posted sql.NullInt64
 		var firstSeen int64
 		if err := rows.Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen, &j.FollowUp, &j.Relocation); err != nil {
+			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen, &j.FollowUp, &j.Relocation, &j.NoText); err != nil {
 			return nil, fmt.Errorf("read job: %w", err)
 		}
 		if posted.Valid {
@@ -100,9 +100,9 @@ func (s *Store) Job(ctx context.Context, id int64) (job.Job, error) {
 	var firstSeen int64
 	err := s.db.QueryRowContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, description, posted_at, status, first_seen_at, notes, contact, follow_up, coalesce(relocation, 0)
+			salary, description, posted_at, status, first_seen_at, notes, contact, follow_up, coalesce(relocation, 0), description = ''
 		FROM jobs WHERE id = ?`, id).Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen, &j.Notes, &j.Contact, &j.FollowUp, &j.Relocation)
+		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen, &j.Notes, &j.Contact, &j.FollowUp, &j.Relocation, &j.NoText)
 	if errors.Is(err, sql.ErrNoRows) {
 		return job.Job{}, ErrNotFound
 	}
@@ -148,4 +148,17 @@ func (s *Store) fillRelocation(ctx context.Context) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// SetDescription saves the text the user pasted for a job without one.
+func (s *Store) SetDescription(ctx context.Context, id int64, text string) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE jobs SET description = ?, relocation = ? WHERE id = ? AND description = ''",
+		text, job.OffersRelocation(text), id)
+	if err != nil {
+		return fmt.Errorf("save description of job %d: %w", id, err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(err, ErrNotAllowed)
+	}
+	return nil
 }
