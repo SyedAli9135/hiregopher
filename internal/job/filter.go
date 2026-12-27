@@ -123,8 +123,20 @@ func (s Search) Select(jobs []Job) Selection {
 		}
 		out.Jobs = append(out.Jobs, j)
 	}
-	slices.SortStableFunc(out.Jobs, func(a, b Job) int {
-		return cmp.Or(cmp.Compare(s.Relevance(b), s.Relevance(a)), b.PostedAt.Compare(a.PostedAt))
+	// Work this out once per job, because sorting compares each job many times.
+	type rated struct {
+		job       Job
+		relevance int
+	}
+	list := make([]rated, len(out.Jobs))
+	for i, j := range out.Jobs {
+		list[i] = rated{j, s.Relevance(j)}
+	}
+	slices.SortStableFunc(list, func(a, b rated) int {
+		return cmp.Or(cmp.Compare(b.relevance, a.relevance), b.job.PostedAt.Compare(a.job.PostedAt))
 	})
+	for i, r := range list {
+		out.Jobs[i] = r.job
+	}
 	return out
 }

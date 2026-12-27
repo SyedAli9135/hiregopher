@@ -18,6 +18,7 @@ type Job struct {
 	Location    string
 	Salary      string // as written by the source
 	Description string
+	Relocation  bool      // set by the database, see OffersRelocation
 	PostedAt    time.Time // zero if the source does not say
 	Status      Status    // set by the database for new jobs
 	FirstSeenAt time.Time // set by the database

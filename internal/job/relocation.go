@@ -33,17 +33,17 @@ func OffersRelocation(description string) bool {
 // canRelocateFor reports whether the user would move for this job and the
 // company offers to help.
 func (s Search) canRelocateFor(j Job) bool {
-	if len(s.RelocateTo) == 0 {
+	if len(s.RelocateTo) == 0 || !j.Relocation {
 		return false
 	}
 	named := countriesNamed(strings.TrimPrefix(j.Location, onSite))
 	if named == nil {
-		return OffersRelocation(j.Description) // an unknown place, such as a city, may be fine
+		return true // only unknown places, such as a city, so let the user decide
 	}
 	for _, place := range s.RelocateTo {
 		for _, country := range countriesIn(placeName(place)) {
 			if slices.Contains(named, country) {
-				return OffersRelocation(j.Description)
+				return true
 			}
 		}
 	}

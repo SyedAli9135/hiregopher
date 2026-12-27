@@ -42,7 +42,7 @@ var aliases = map[string]string{
 	"uae": "united arab emirates", "czechia": "czech republic", "korea": "south korea", "türkiye": "turkey",
 	"european union": "eu", "latin america": "latam", "south america": "latam", "western asia": "middle east",
 	"asia pacific": "apac", "amer": "americas", "na": "north america", "can": "canada", "mex": "mexico",
-	"ksa": "saudi arabia", "the netherlands": "netherlands", "republic of ireland": "ireland", "asia-pacific": "apac",
+	"ksa": "saudi arabia", "bosnia": "bosnia and herzegovina", "the netherlands": "netherlands", "republic of ireland": "ireland", "asia-pacific": "apac",
 }
 
 func placeName(s string) string {

@@ -42,7 +42,7 @@ func TestMismatchWithRelocation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		s := Search{Country: "Kenya", RelocateTo: tt.relocate}
-		got := s.Mismatch(Job{Source: "a", Title: "Go Developer", Location: tt.location, Description: tt.description})
+		got := s.Mismatch(Job{Source: "a", Title: "Go Developer", Location: tt.location, Relocation: OffersRelocation(tt.description)})
 		if (got == "") != tt.keep {
 			t.Errorf("%q, %q, move to %v: mismatch %q, want kept = %v", tt.location, tt.description, tt.relocate, got, tt.keep)
 		}

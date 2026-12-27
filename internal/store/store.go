@@ -36,7 +36,11 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err := migrate(ctx, db, migrationFiles); err != nil {
 		return nil, errors.Join(fmt.Errorf("update database: %w", err), db.Close())
 	}
-	return &Store{db: db}, nil
+	s := &Store{db: db}
+	if err := s.fillRelocation(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("update database: %w", err), db.Close())
+	}
+	return s, nil
 }
 
 // Close closes the database.

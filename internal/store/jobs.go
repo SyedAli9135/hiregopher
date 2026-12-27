@@ -31,11 +31,11 @@ func (s *Store) AddJobs(ctx context.Context, jobs []job.Job) (added int, err err
 		posted := sql.NullInt64{Int64: j.PostedAt.Unix(), Valid: !j.PostedAt.IsZero()}
 		result, err := tx.ExecContext(ctx, `
 			INSERT INTO jobs (source, external_id, url, title, company, location,
-				salary, description, posted_at, status, first_seen_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				salary, description, posted_at, status, first_seen_at, relocation)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (source, external_id) DO NOTHING`,
 			j.Source, j.ExternalID, j.URL, j.Title, j.Company, j.Location,
-			j.Salary, j.Description, posted, job.StatusNew, now)
+			j.Salary, j.Description, posted, job.StatusNew, now, job.OffersRelocation(j.Description))
 		if err != nil {
 			return 0, fmt.Errorf("save job %q from %q: %w", j.ExternalID, j.Source, err)
 		}
@@ -65,7 +65,7 @@ func (s *Store) CountJobs(ctx context.Context) (int, error) {
 func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, posted_at, status, first_seen_at, follow_up
+			salary, posted_at, status, first_seen_at, follow_up, coalesce(relocation, 0)
 		FROM jobs ORDER BY first_seen_at DESC, id DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
@@ -78,7 +78,7 @@ func (s *Store) ListJobs(ctx context.Context) ([]job.Job, error) {
 		var posted sql.NullInt64
 		var firstSeen int64
 		if err := rows.Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen, &j.FollowUp); err != nil {
+			&j.Location, &j.Salary, &posted, &j.Status, &firstSeen, &j.FollowUp, &j.Relocation); err != nil {
 			return nil, fmt.Errorf("read job: %w", err)
 		}
 		if posted.Valid {
@@ -100,9 +100,9 @@ func (s *Store) Job(ctx context.Context, id int64) (job.Job, error) {
 	var firstSeen int64
 	err := s.db.QueryRowContext(ctx, `
 		SELECT id, source, external_id, url, title, company, location,
-			salary, description, posted_at, status, first_seen_at, notes, contact, follow_up
+			salary, description, posted_at, status, first_seen_at, notes, contact, follow_up, coalesce(relocation, 0)
 		FROM jobs WHERE id = ?`, id).Scan(&j.ID, &j.Source, &j.ExternalID, &j.URL, &j.Title, &j.Company,
-		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen, &j.Notes, &j.Contact, &j.FollowUp)
+		&j.Location, &j.Salary, &j.Description, &posted, &j.Status, &firstSeen, &j.Notes, &j.Contact, &j.FollowUp, &j.Relocation)
 	if errors.Is(err, sql.ErrNoRows) {
 		return job.Job{}, ErrNotFound
 	}
@@ -114,4 +114,38 @@ func (s *Store) Job(ctx context.Context, id int64) (job.Job, error) {
 	}
 	j.FirstSeenAt = time.Unix(firstSeen, 0).UTC()
 	return j, nil
+}
+
+// fillRelocation works out the relocation column for jobs saved before it
+// existed.
+func (s *Store) fillRelocation(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, "SELECT id, description FROM jobs WHERE relocation IS NULL")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	offers := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		var description string
+		if err := rows.Scan(&id, &description); err != nil {
+			return err
+		}
+		offers[id] = job.OffersRelocation(description)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil || len(offers) == 0 {
+		return err
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for id, offer := range offers {
+		if _, err := tx.ExecContext(ctx, "UPDATE jobs SET relocation = ? WHERE id = ?", offer, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
