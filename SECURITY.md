@@ -27,7 +27,7 @@ they are requirements, not yet tested guarantees.
 
 | Data | Kept | Removed |
 |---|---|---|
-| Jobs never applied to | Full text for 90 days by default | Text is deleted; the link stays to prevent duplicates |
+| Jobs never applied to | Full text for 90 days by default | By `hiregopher run`: text is deleted; the link stays to prevent duplicates |
 | Applications and drafts | Until the user deletes them | With the job |
 | Recruiter contacts and messages | Until the user deletes them | Individually, or with everything |
 | Alert emails | Not stored; only the job details are kept | Not applicable |

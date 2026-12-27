@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 
 	"github.com/SyedAli9135/hiregopher/internal/app"
@@ -32,6 +33,12 @@ Commands:
   draft <ID>
           Prepare a tailored resume and cover letter for one job
   serve   Open the dashboard on this computer
+  run     Do the daily work: get new jobs, score them and clean up
+  schedule on|off
+          Start or stop doing the daily work every morning
+  backup  Save a copy of your data and settings
+  restore <file>
+          Go back to a backup
   help    Show this help
 `
 
@@ -58,7 +65,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runResume(ctx, stdout, args[1])
 	case args[0] == "draft" && len(args) == 2:
 		return runDraft(ctx, stdout, args[1])
-	case args[0] == "resume" || args[0] == "draft":
+	case args[0] == "schedule" && len(args) == 2:
+		return runSchedule(ctx, stdout, args[1])
+	case args[0] == "restore" && len(args) == 2:
+		return runRestore(ctx, stdout, args[1])
+	case slices.Contains([]string{"resume", "draft", "schedule", "restore"}, args[0]):
 		return fmt.Errorf("%s needs one value; run \"hiregopher help\"", args[0])
 	}
 	if len(args) > 1 {
@@ -81,6 +92,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runList(ctx, stdout)
 	case "score":
 		return runScore(ctx, stdout)
+	case "run":
+		return runDaily(ctx, stdout)
+	case "backup":
+		return runBackup(ctx, stdout)
 	default:
 		return fmt.Errorf("unknown command %q; run \"hiregopher help\"", args[0])
 	}

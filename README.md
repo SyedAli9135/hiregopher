@@ -24,6 +24,10 @@ only if the post offers help with a visa or moving. In the dashboard, choose
 **Get new jobs** and then **Score with Claude**. Run `hiregopher help` for the same actions in
 the terminal.
 
+To do the daily work automatically every morning on Linux, run `hiregopher schedule on`. It uses
+your Claude plan, up to `max_scores_per_run` jobs a day. `hiregopher backup` saves a copy of your
+data, and `hiregopher restore <file>` brings it back.
+
 ## Features and plans
 
 - Collect remote jobs from public feeds, company boards and LinkedIn alert emails
