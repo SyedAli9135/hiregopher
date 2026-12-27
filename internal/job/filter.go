@@ -56,6 +56,9 @@ func (s Search) Mismatch(j Job) string {
 			return "title contains " + keyword
 		}
 	}
+	if j.Source == SourceLinkedIn {
+		return "" // the user chose the places in the alert
+	}
 	if (j.OnSite() || closedTo(j.Location, s.Country)) && !s.canRelocateFor(j) {
 		if j.OnSite() {
 			return "on-site"
@@ -104,7 +107,7 @@ type Selection struct {
 // runs on stored jobs, so a changed setting takes effect at once.
 func (s Search) Select(jobs []Job) Selection {
 	var out Selection
-	firstSource := map[string]string{}
+	first := map[string]int{} // where each job is in the result
 	for _, j := range jobs {
 		if s.Mismatch(j) != "" {
 			out.Mismatched++
@@ -114,12 +117,15 @@ func (s Search) Select(jobs []Job) Selection {
 		// the same job from a different source counts as a duplicate.
 		if j.Company != "" {
 			key := normalize(j.Company) + "|" + normalize(j.Title)
-			first, seen := firstSource[key]
-			if seen && first != j.Source {
+			at, seen := first[key]
+			if seen && out.Jobs[at].Source != j.Source {
 				out.Duplicates++
+				if out.Jobs[at].NoText && !j.NoText {
+					out.Jobs[at] = j // keep the one that can be read
+				}
 				continue
 			}
-			firstSource[key] = j.Source
+			first[key] = len(out.Jobs)
 		}
 		out.Jobs = append(out.Jobs, j)
 	}

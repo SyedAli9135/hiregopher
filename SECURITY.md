@@ -21,7 +21,7 @@ they are requirements, not yet tested guarantees.
 | Job sources | Normal web requests, without resume data |
 | Web search | Skills summary without name or contact details |
 | LinkedIn | Sign-in, and posts the user has approved |
-| Gmail | Read-only requests for alert emails, if enabled |
+| Your mail server | Sign-in and requests that only read the alert folder, if enabled |
 
 ## Data lifecycle
 
@@ -32,6 +32,7 @@ they are requirements, not yet tested guarantees.
 | Recruiter contacts and drafted messages | Until the user deletes them; received messages are not stored | Individually, or with everything |
 | Alert emails | Not stored; only the job details are kept | Not applicable |
 | LinkedIn export | Only the imported fields | When the user deletes the profile |
+| Mail app password | In its own private file, never in backups | When the user deletes the file |
 | Tokens | Until disconnected or expired | On disconnect |
 | Logs and run history | 30 days by default | Automatically |
 

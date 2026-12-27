@@ -19,6 +19,7 @@ type Job struct {
 	Salary      string // as written by the source
 	Description string
 	Relocation  bool      // set by the database, see OffersRelocation
+	NoText      bool      // set by the database if there is no description
 	PostedAt    time.Time // zero if the source does not say
 	Status      Status    // set by the database for new jobs
 	FirstSeenAt time.Time // set by the database
@@ -29,8 +30,13 @@ type Job struct {
 	FollowUp string // date such as 2026-01-31, or empty
 }
 
-// SourceManual marks jobs that the user added by hand.
-const SourceManual = "manual"
+const (
+	// SourceManual marks jobs that the user added by hand.
+	SourceManual = "manual"
+	// SourceLinkedIn marks jobs from LinkedIn's alert emails, which do not
+	// contain a description.
+	SourceLinkedIn = "linkedin"
+)
 
 // Validate checks the fields every job needs. Job data comes from other
 // websites, so it is not trusted.

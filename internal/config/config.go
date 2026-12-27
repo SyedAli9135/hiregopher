@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -31,6 +32,16 @@ type Config struct {
 	Companies []string `json:"companies"`
 
 	AI AI `json:"ai"`
+
+	Mail Mail `json:"mail"`
+}
+
+// Mail is where job alert emails arrive. It is off while User is empty. The
+// password is kept apart, in the file named by Paths.MailPasswordFile.
+type Mail struct {
+	Server string `json:"server"` // host and port
+	User   string `json:"user"`
+	Folder string `json:"folder"` // a folder or label with job alerts only
 }
 
 // AI controls how Claude is used.
@@ -65,7 +76,8 @@ func Default() Config {
 			"https://jobs.ashbyhq.com/supabase",
 			"https://jobs.ashbyhq.com/zapier",
 		},
-		AI: AI{Model: "sonnet", MaxScoresPerRun: 25},
+		AI:   AI{Model: "sonnet", MaxScoresPerRun: 25},
+		Mail: Mail{Server: "imap.gmail.com:993", Folder: "job-alerts"},
 	}
 }
 
@@ -96,6 +108,14 @@ func (c Config) Validate() error {
 	for _, place := range c.Search.RelocateTo {
 		if !job.KnownPlace(place) {
 			errs = append(errs, fmt.Errorf("search.relocate_to: %q is not recognized; use a country or an area such as Europe", place))
+		}
+	}
+	if c.Mail.User != "" {
+		if _, _, err := net.SplitHostPort(c.Mail.Server); err != nil {
+			errs = append(errs, errors.New("mail.server must be a host and port such as imap.gmail.com:993"))
+		}
+		if c.Mail.Folder == "" || strings.EqualFold(c.Mail.Folder, "inbox") {
+			errs = append(errs, errors.New("mail.folder must be a separate folder for job alerts, not the inbox"))
 		}
 	}
 	for _, page := range c.Companies {

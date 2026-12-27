@@ -28,6 +28,8 @@ To improve your LinkedIn profile, save it as PDF (**More**, then **Save to PDF**
 data export, and run `hiregopher linkedin <file>`. The suggestions are on the LinkedIn page of the
 dashboard. HireGopher never signs in to LinkedIn or changes anything there.
 
+To add jobs from your LinkedIn alert emails, follow [docs/LINKEDIN.md](docs/LINKEDIN.md#job-alerts).
+
 To do the daily work automatically every morning on Linux, run `hiregopher schedule on`. It uses
 your Claude plan, up to `max_scores_per_run` jobs a day. `hiregopher backup` saves a copy of your
 data, and `hiregopher restore <file>` brings it back.

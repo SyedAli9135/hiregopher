@@ -32,6 +32,8 @@ Commands:
   score   Ask Claude how well the best jobs match your resume
   draft <ID>
           Prepare a tailored resume and cover letter for one job
+  alerts [file or folder]
+          Get jobs from LinkedIn alert emails, in your mailbox or saved as .eml
   linkedin <file>
           Import your LinkedIn profile from its PDF or data export
   serve   Open the dashboard on this computer
@@ -67,6 +69,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return runResume(ctx, stdout, args[1])
 	case args[0] == "draft" && len(args) == 2:
 		return runDraft(ctx, stdout, args[1])
+	case args[0] == "alerts" && len(args) <= 2:
+		return runAlerts(ctx, stdout, args[1:])
 	case args[0] == "linkedin" && len(args) == 2:
 		return runLinkedIn(ctx, stdout, args[1])
 	case args[0] == "schedule" && len(args) == 2:

@@ -147,7 +147,7 @@ func (a *App) ScoreNew(ctx context.Context, progress func(j job.Job, s job.Score
 	}
 	var queue []job.Job
 	for _, j := range ranked {
-		if j.Score == nil && cfg.Search.Relevance(j.Job) > 0 {
+		if j.Score == nil && !j.NoText && cfg.Search.Relevance(j.Job) > 0 {
 			queue = append(queue, j.Job)
 		}
 	}
@@ -215,6 +215,9 @@ func (a *App) score(ctx context.Context, asker ai.Asker, cfg config.Config, r re
 	if err != nil {
 		return job.Score{}, err
 	}
+	if j.NoText {
+		return job.Score{}, ErrNoText
+	}
 	score, err := ai.Score(ctx, asker, r, cfg.Search, j)
 	if err != nil {
 		return job.Score{}, err
@@ -222,6 +225,9 @@ func (a *App) score(ctx context.Context, asker ai.Asker, cfg config.Config, r re
 	// Save a finished answer even if the user has just stopped the program.
 	return score, a.DB.SaveScore(context.WithoutCancel(ctx), id, score)
 }
+
+// ErrNoText means that Claude has nothing to read.
+var ErrNoText = errors.New("this job has no description yet; open the original post and paste its text first")
 
 // ErrAlreadyApplied protects the documents of a sent application.
 var ErrAlreadyApplied = errors.New("documents can only be drafted before you apply")
@@ -239,6 +245,9 @@ func (a *App) Draft(ctx context.Context, id int64) (store.SavedDraft, error) {
 	j, err := a.DB.Job(ctx, id)
 	if err != nil {
 		return store.SavedDraft{}, fmt.Errorf("job %d: %w", id, err)
+	}
+	if j.NoText {
+		return store.SavedDraft{}, ErrNoText
 	}
 	if j.Status != job.StatusDrafted && !j.Status.CanMoveTo(job.StatusDrafted) {
 		return store.SavedDraft{}, ErrAlreadyApplied

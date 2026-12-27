@@ -94,7 +94,10 @@ Details and limits are in [docs/LINKEDIN.md](docs/LINKEDIN.md). Each part ships 
 
 - [ ] Connect to the mailbox using the method chosen in experiment E1
 - [ ] Turn alert emails into jobs, marked when a description is missing
-- [ ] Report emails that could not be read instead of ignoring them
+- [x] Report emails that could not be read instead of ignoring them
+
+The code for the open items is built and tested with sample emails. It still needs a real
+mailbox and real alerts.
 
 **Done when:** real alert emails create the right jobs, with no duplicates.
 

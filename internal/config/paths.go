@@ -56,6 +56,12 @@ func (p Paths) LinkedInFile() string {
 	return filepath.Join(p.DataDir, "linkedin.json")
 }
 
+// MailPasswordFile returns the location of the mail password, which the user
+// creates.
+func (p Paths) MailPasswordFile() string {
+	return filepath.Join(p.ConfigDir, "mail-password")
+}
+
 // DatabaseFile returns the location of the database.
 func (p Paths) DatabaseFile() string {
 	return filepath.Join(p.DataDir, "hiregopher.db")
